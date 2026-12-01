@@ -1108,6 +1108,13 @@ body.light{--cp-day:#3747ac;--cp-week:#0f8578;--cp-month:#a8690f;--cp-year:#b833
 .capa-saved{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:11px;padding:11px 12px;margin-bottom:7px;cursor:pointer;transition:border-color .15s;}
 .capa-saved:hover{border-color:var(--border2);}
 .capa-saved.on{border-color:var(--amber);}
+.capa-saved.sel{background:#5a68c00d;}
+.capa-chk{display:inline-flex;align-items:center;gap:5px;cursor:pointer;flex-shrink:0;padding:4px 2px;font-size:12px;color:var(--muted2);user-select:none;}
+.capa-chk input{width:18px;height:18px;accent-color:var(--blue);cursor:pointer;}
+.capa-selbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 10px;margin-bottom:8px;border:1px solid var(--border);border-radius:10px;background:var(--card2);}
+.capa-selcnt{font-family:var(--mono);font-size:12px;color:var(--muted);}
+.capa-selcnt b{color:var(--amber);}
+.capa-selbar .rpt-btn:disabled{opacity:.4;cursor:default;}
 .capa-saved-n{font-size:14px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .capa-saved-n span{font-size:11px;font-weight:400;color:var(--muted);margin-left:4px;}
 .capa-saved-m{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:2px;}
@@ -9366,11 +9373,24 @@ function renderCapaResult(){
 
 function renderCapaList(){
   const el=document.getElementById('capaList');if(!el) return;
-  const list=(db.capas||[]).slice().sort((a,b)=>(b.updated||0)-(a.updated||0));
+  const list=capaSavedList();
+  // 삭제 · 다른 기기 동기화로 없어진 분석은 선택에서 제외
+  const ids=new Set(list.map(c=>c.id));
+  [...capaSel].forEach(id=>{if(!ids.has(id)) capaSel.delete(id);});
   if(!list.length){el.innerHTML='<div class="empty" style="padding:16px;">저장된 분석 없음</div>';return;}
-  el.innerHTML=list.map(c=>{
+  const n=capaSel.size, all=n===list.length;
+  const bar=`<div class="capa-selbar">
+      <label class="capa-chk" title="전체 선택"><input type="checkbox"${all?' checked':''} onchange="capaSelAll(this.checked)"><span>전체</span></label>
+      <span class="capa-selcnt">${n?`<b>${n}</b>건 선택`:'내보낼 분석을 체크하세요'}</span>
+      <span style="flex:1;"></span>
+      <button class="rpt-btn" style="margin-left:0;"${n?'':' disabled'} onclick="exportCapaMulti('html')">HTML</button>
+      <button class="rpt-btn" style="margin-left:0;"${n?'':' disabled'} onclick="exportCapaMulti('csv')">CSV</button>
+      <button class="rpt-btn" style="margin-left:0;"${n?'':' disabled'} onclick="exportCapaMulti('xlsx')">Excel</button>
+    </div>`;
+  el.innerHTML=bar+list.map(c=>{
     const r=calcCapa(c), st=capaSt(r.load), act=capaDraft&&capaDraft.id===c.id;
-    return `<div class="capa-saved${act?' on':''}" onclick="loadCapa(${c.id})">
+    return `<div class="capa-saved${act?' on':''}${capaSel.has(c.id)?' sel':''}" onclick="loadCapa(${c.id})">
+      <label class="capa-chk" onclick="event.stopPropagation()"><input type="checkbox"${capaSel.has(c.id)?' checked':''}${r.valid?'':' disabled title="C/T 미입력 — 내보낼 수 없음"'} onchange="capaToggleSel(${c.id},this.checked)"></label>
       <div style="flex:1;min-width:0;">
         <div class="capa-saved-n">${projEsc(c.name)}${c.line?`<span>${projEsc(c.line)}</span>`:''}</div>
         <div class="capa-saved-m">${dw(c.date)} · 공정 ${(c.procs||[]).length}개 · 월 ${r.valid?capaFmt(r.lineMonth):'—'} EA${r.valid?' · 병목 '+projEsc(r.bn.name):''}</div>
@@ -9419,6 +9439,86 @@ function copyCapa(id){
   document.getElementById('page-capa')?.scrollTo({top:0,behavior:'smooth'});
   toast('복제됨 — 수정 후 저장하세요');
 }
+// ── 저장된 분석 선택 내보내기 : HTML 한 파일 · CSV 한 파일(분석별 블록) · Excel 한 파일(분석별 시트) ──
+let capaSel=new Set();
+function capaSavedList(){return (db.capas||[]).slice().sort((a,b)=>(b.updated||0)-(a.updated||0));}
+function capaToggleSel(id,on){if(on) capaSel.add(id); else capaSel.delete(id); renderCapaList();}
+function capaSelAll(on){capaSel=new Set(on?capaSavedList().filter(c=>calcCapa(c).valid).map(c=>c.id):[]); renderCapaList();}
+function capaSelected(){return capaSavedList().filter(c=>capaSel.has(c.id)&&calcCapa(c).valid);}
+// 분석 비교 요약 (여러 건 내보내기 맨 앞)
+function capaCompareRows(list){
+  return list.map((c,i)=>{
+    const r=calcCapa(c), st=capaSt(r.load);
+    return {i:i+1,name:c.name||'—',line:c.line||'',date:c.date||'',procs:r.rows.length,bn:r.bn.name,
+      day:r.lineDay,month:r.lineMonth,year:r.lineYear,uph:r.lineUph,dem:r.dem>0?r.dem:null,
+      load:r.load,st,ppl:r.ppl,upph:r.lineUpph,yb:CAPA_YB[r.ybKey].s};
+  });
+}
+function _capaMultiName(list,ext){
+  const nm=list.length===1?(list[0].name||'미지정').trim().replace(/[\\/:*?"<>|\s]+/g,'_'):list.length+'건';
+  return '공정캐파분석_'+nm+'_'+localToday()+'.'+ext;
+}
+async function exportCapaMulti(kind){
+  const list=capaSelected();
+  if(!list.length){toast('내보낼 분석을 체크하세요','w');return;}
+  const cmp=capaCompareRows(list);
+  if(kind==='csv'){
+    const e=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+    const n=(v,dp=0)=>v==null||!isFinite(v)?'':(+v).toFixed(dp);
+    const out=[[e('공정 캐파 분석 비교 요약'),e('작성일 '+localToday()),e('총 '+list.length+'건')],
+      ['No','분석명','라인/구분','작성일','공정수','병목 공정','일 캐파(EA)','월 캐파(EA)','년 캐파(EA)','주·년 기준','라인 UPH','월 요구(EA)','부하율(%)','판정','총 인원(명)','UPPH'].map(e)];
+    cmp.forEach(x=>out.push([x.i,e(x.name),e(x.line),e(x.date),x.procs,e(x.bn),n(x.day),n(x.month),n(x.year),e(x.yb),n(x.uph,1),x.dem??'',n(x.load,1),e(x.st?x.st.t:''),x.ppl,n(x.upph,2)]));
+    // CSV 는 시트가 없어 분석별 블록을 빈 줄로 나눠 이어 붙임
+    list.forEach((c,i)=>{
+      out.push([],[],[e(`■ [${i+1}/${list.length}] ${c.name||'미지정'}${c.line?' · '+c.line:''}`)]);
+      out.push(...capaCsvRows(c));
+    });
+    download(_capaMultiName(list,'csv'),'\ufeff'+out.map(x=>x.join(',')).join('\n'),'text/csv');
+    toast(`캐파 분석 ${list.length}건 CSV 저장 완료`);
+    return;
+  }
+  if(kind==='html'){
+    const esc=_rptEsc;
+    const stTag=s=>s?`<span class="tag ${s.tag}">${s.t}</span>`:'—';
+    const sumTbl=`<h2>비교 요약</h2>
+    <table><thead><tr><th>No</th><th>분석명</th><th>라인</th><th>공정</th><th>병목 공정</th><th>일 캐파</th><th>월 캐파</th><th>년 캐파</th><th>라인 UPH</th><th>월 요구</th><th>부하율</th><th>판정</th><th>총 인원</th><th>UPPH</th></tr></thead><tbody>
+    ${cmp.map(x=>`<tr${x.st&&x.st.tag==='r'?' class="danger"':''}><td class="c">${x.i}</td><td style="font-weight:700;"><a href="#capa${x.i}" style="color:inherit;">${esc(x.name)}</a></td><td>${esc(x.line)||'—'}</td>
+      <td class="c">${x.procs}</td><td>${esc(x.bn)}</td><td class="num">${capaFmt(x.day)}</td><td class="num">${capaFmt(x.month)}</td><td class="num">${capaFmt(x.year)}</td>
+      <td class="num">${capaFmt(x.uph,1)}</td><td class="num">${x.dem!=null?capaFmt(x.dem):'—'}</td><td class="num">${x.load!=null?capaFmt(x.load,1)+'%':'—'}</td>
+      <td class="c">${stTag(x.st)}</td><td class="num">${capaPplTxt(x.ppl)}</td><td class="num">${x.upph!=null?capaFmt(x.upph,2):'—'}</td></tr>`).join('')}
+    </tbody></table>`;
+    const parts=list.map((c,i)=>{
+      const {body,meta}=capaReportBody(c);
+      return `<div class="capa-multi-hd" id="capa${i+1}">[${i+1}/${list.length}] ${esc(c.name||'미지정')}${c.line?` <span>${esc(c.line)}</span>`:''}</div>
+        <div class="meta">${meta}</div>${body}`;
+    }).join('');
+    const css=`<style>.capa-multi-hd{margin-top:34px;padding:8px 14px;background:#1e293b;color:#fff;border-radius:7px;font-size:13pt;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      .capa-multi-hd span{font-size:10pt;font-weight:500;color:#cbd5e1;margin-left:6px;}
+      @media print{.capa-multi-hd{break-before:page;margin-top:0;}}</style>`;
+    downloadFile(_capaMultiName(list,'html'),reportShell('공정 캐파 분석 보고서',`${list.length}건 · 작성일 ${dwp(localToday())}`,css+sumTbl+parts),'text/html');
+    toast(`캐파 분석 ${list.length}건 HTML 저장 완료`);
+    return;
+  }
+  // Excel : 비교 요약 시트 + 분석별 시트
+  if(!await xrLoad()) return;
+  const wb=xrBook();
+  xrSheet(wb,{name:'비교 요약',title:'공정 캐파 분석 비교 요약',meta:`총 ${list.length}건 · 작성일 ${xrDay(localToday())} · 분석별 상세는 다음 시트`,
+    cols:[{h:'No',w:5,al:'center'},{h:'분석명',w:22},{h:'라인/구분',w:14},{h:'공정',w:6,al:'right',fmt:'#,##0'},{h:'병목 공정',w:16},
+      {h:'일 캐파',w:11,al:'right',fmt:'#,##0'},{h:'월 캐파',w:12,al:'right',fmt:'#,##0'},{h:'년 캐파',w:13,al:'right',fmt:'#,##0'},{h:'주·년 기준',w:10,al:'center'},
+      {h:'라인 UPH',w:10,al:'right',fmt:'#,##0.0'},{h:'월 요구',w:11,al:'right',fmt:'#,##0'},{h:'부하율',w:9,al:'right',fmt:'0.0"%"'},{h:'판정',w:8,al:'center'},
+      {h:'총 인원',w:8,al:'right',fmt:'#,##0.#'},{h:'UPPH',w:8,al:'right',fmt:'#,##0.00'}],
+    rows:cmp.map(x=>({vals:[x.i,x.name,x.line||'—',x.procs,x.bn,Math.round(x.day),Math.round(x.month),Math.round(x.year),x.yb,x.uph,x.dem??'—',x.load??'—',x.st?x.st.t:'—',x.ppl,x.upph??'—'],
+      font:{1:{bold:true},4:{bold:true,color:{argb:'FFB91C1C'}}},tag:x.st?{12:x.st.tag}:{}}))});
+  // 시트 이름 : 31자 · 금지 문자 제외 · 중복 시 번호
+  const used=new Set(['비교 요약']);
+  list.forEach((c,i)=>{
+    let base=`${i+1}. ${(c.name||'미지정')}`.replace(/[\\/?*\[\]:]/g,' ').trim().slice(0,28), nm=base, k=2;
+    while(used.has(nm)) nm=base.slice(0,25)+' ('+(k++)+')';
+    used.add(nm);
+    capaXlsxSheet(wb,c,nm);
+  });
+  await xrSave(wb,_capaMultiName(list,'xlsx'),`캐파 분석 ${list.length}건 Excel 저장 완료 (시트 ${list.length+1}장)`);
+}
 function deleteCapa(id){
   const c=(db.capas||[]).find(x=>x.id===id);if(!c) return;
   if(!confirm(`[${c.name}] 캐파 분석을 삭제할까요?`)) return;
@@ -9438,9 +9538,13 @@ function _capaFileName(ext){
   return '공정캐파분석_'+nm+'_'+localToday()+'.'+ext;
 }
 function exportCapaCSV(){
-  const r=calcCapa(capaDraft);
-  if(!r.valid){toast('C/T가 입력된 공정이 없습니다','w');return;}
-  const d=capaDraft, st=capaSt(r.load);
+  if(!calcCapa(capaDraft).valid){toast('C/T가 입력된 공정이 없습니다','w');return;}
+  download(_capaFileName('csv'),'\ufeff'+capaCsvRows(capaDraft).map(x=>x.join(',')).join('\n'),'text/csv');
+  toast('캐파 분석 CSV 저장 완료');
+}
+// 분석 1건 CSV 행 (가로형 블록 : 조건 → 공정별 → 라인 요약)
+function capaCsvRows(d){
+  const r=calcCapa(d), st=capaSt(r.load);
   const e=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
   const n=(v,dp=0)=>v==null||!isFinite(v)?'':(+v).toFixed(dp);
   // 가로형 레이아웃 : [항목명 행 + 값 행] 블록 단위로 배치 (조건 → 공정별 → 라인 요약)
@@ -9465,13 +9569,17 @@ function exportCapaCSV(){
    ['라인 밸런스(%)',n(r.balance,1)],['총 인원(명)',r.ppl],['기존 인원(명)',r.pplOld],['신규 인원(명)',r.pplNew],['신규 공정(개)',r.nNew],['기존 공정(개)',r.nOld],['UPPH',n(r.lineUpph,2)]];
   rows.push([e('라인 요약'),...sum.map(c=>e(c[0]))]);
   rows.push(['',...sum.map(c=>c[1])]);
-  download(_capaFileName('csv'),'﻿'+rows.map(x=>x.join(',')).join('\n'),'text/csv');
-  toast('캐파 분석 CSV 저장 완료');
+  return rows;
 }
 function exportCapaReport(){
-  const r=calcCapa(capaDraft);
-  if(!r.valid){toast('C/T가 입력된 공정이 없습니다','w');return;}
-  const d=capaDraft, esc=_rptEsc, st=capaSt(r.load);
+  if(!calcCapa(capaDraft).valid){toast('C/T가 입력된 공정이 없습니다','w');return;}
+  const {body,meta}=capaReportBody(capaDraft);
+  downloadFile(_capaFileName('html'),reportShell('공정 캐파 분석 보고서',meta,body),'text/html');
+  toast('캐파 분석 보고서 다운로드 완료');
+}
+// 분석 1건 HTML 본문 (1. 분석 조건 ~ 5. 산출 기준 · 결재란)
+function capaReportBody(d){
+  const r=calcCapa(d), esc=_rptEsc, st=capaSt(r.load);
   const pplTxt=v=>capaFmt(v,1).replace(/\.0$/,'');
   const stTag=s=>s?`<span class="tag ${s.tag}">${s.t}</span>`:'—';
   const v=r.rows.filter(x=>x.valid);
@@ -9565,8 +9673,7 @@ function exportCapaReport(){
   <table style="width:auto;margin:22px 0 0 auto;"><thead><tr><th style="width:90px;text-align:center;">작성</th><th style="width:90px;text-align:center;">검토</th><th style="width:90px;text-align:center;">승인</th></tr></thead>
   <tbody><tr><td style="height:56px;"></td><td></td><td></td></tr></tbody></table></div>`;
   const meta=`분석명: ${esc(d.name||'—')}${d.line?' · '+esc(d.line):''} · 작성일 ${dwp(localToday())}`;
-  downloadFile(_capaFileName('html'),reportShell('공정 캐파 분석 보고서',meta,body),'text/html');
-  toast('캐파 분석 보고서 다운로드 완료');
+  return {body,meta};
 }
 
 // ── 캐파 분석 Excel (서식 · 그래프 포함, ExcelJS 지연 로드) ──
@@ -9620,13 +9727,16 @@ function capaChartPNG(r){
   return cv.toDataURL('image/png');
 }
 async function exportCapaXLSX(){
-  const r=calcCapa(capaDraft);
-  if(!r.valid){toast('C/T가 입력된 공정이 없습니다','w');return;}
-  try{ toast('Excel 생성 중...'); await _loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js','ExcelJS'); }
-  catch(e){ toast('Excel 모듈 로드 실패 — 인터넷 연결 확인','e'); return; }
-  const d=capaDraft, st=capaSt(r.load);
-  const wb=new ExcelJS.Workbook(); wb.creator='설비관리 시스템'; wb.created=new Date();
-  const ws=wb.addWorksheet('공정 캐파 분석',{
+  if(!calcCapa(capaDraft).valid){toast('C/T가 입력된 공정이 없습니다','w');return;}
+  if(!await xrLoad()) return;
+  const wb=xrBook();
+  capaXlsxSheet(wb,capaDraft,'공정 캐파 분석');
+  await xrSave(wb,_capaFileName('xlsx'),'캐파 분석 Excel 다운로드 완료');
+}
+// 분석 1건 = 시트 1장 (조건 · 기간별 캐파 · 그래프 · 공정별 상세 · 산출 기준)
+function capaXlsxSheet(wb,d,sheetName){
+  const r=calcCapa(d), st=capaSt(r.load);
+  const ws=wb.addWorksheet(sheetName,{
     views:[{showGridLines:false}],
     pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,
       margins:{left:0.4,right:0.4,top:0.5,bottom:0.5,header:0.2,footer:0.2}}
@@ -9788,15 +9898,7 @@ async function exportCapaXLSX(){
   R++; merge(R,1,R,NC);
   C(R,1).value='※ 본 문서는 설비관리 시스템에서 자동 생성되었습니다.'; C(R,1).font=font({size:8,color:{argb:'FF94A3B8'}});
   ws.pageSetup.printArea=`A1:${ws.getColumn(NC).letter}${R}`;
-
-  try{
-    const buf=await wb.xlsx.writeBuffer();
-    const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-    const url=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=url;a.download=_capaFileName('xlsx');document.body.appendChild(a);a.click();
-    setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1500);
-    toast('캐파 분석 Excel 다운로드 완료');
-  }catch(e){console.error(e);toast('Excel 생성 실패','e');}
+  return ws;
 }
 
 // ══════ 단위 환산 ══════
