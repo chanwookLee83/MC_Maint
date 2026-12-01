@@ -1109,6 +1109,11 @@ body.light{--cp-day:#3747ac;--cp-week:#0f8578;--cp-month:#a8690f;--cp-year:#b833
 .capa-saved:hover{border-color:var(--border2);}
 .capa-saved.on{border-color:var(--amber);}
 .capa-saved.sel{background:#5a68c00d;}
+.finput.capa-auto{background:var(--bg);color:var(--amber);border-style:dashed;cursor:default;}
+.capa-ord{display:flex;flex-direction:column;gap:3px;flex-shrink:0;}
+.capa-ord button{width:26px;height:19px;padding:0;border:1px solid var(--border2);border-radius:5px;background:transparent;color:var(--muted2);font-size:9px;line-height:1;cursor:pointer;}
+.capa-ord button:hover:not(:disabled){border-color:var(--amber);color:var(--amber);}
+.capa-ord button:disabled{opacity:.25;cursor:default;}
 .capa-chk{display:inline-flex;align-items:center;gap:5px;cursor:pointer;flex-shrink:0;padding:4px 2px;font-size:12px;color:var(--muted2);user-select:none;}
 .capa-chk input{width:18px;height:18px;accent-color:var(--blue);cursor:pointer;}
 .capa-selbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 10px;margin-bottom:8px;border:1px solid var(--border);border-radius:10px;background:var(--card2);}
@@ -2193,8 +2198,14 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
         <div class="field"><label class="flabel">분석명 (모델 · 품번) *</label><input class="finput" id="capaName" placeholder="예) FRONT COVER ASSY" autocomplete="off" oninput="capaDraft.name=this.value"></div>
         <div class="field"><label class="flabel">라인 / 구분</label><input class="finput" id="capaLine" placeholder="예) 조립 2라인" autocomplete="off" oninput="capaDraft.line=this.value"></div>
       </div>
+      <div class="field"><label class="flabel">부하시간 · 가동률 입력 방식</label><div class="seg" id="capaRateMode"></div></div>
+      <div id="capaTimeBox" class="frow3">
+        <div class="field"><label class="flabel">조업시간 (h/일)</label><input class="finput" id="capaWorkH" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="예) 22" oninput="capaSetTime('workH',this.value)"></div>
+        <div class="field"><label class="flabel">계획 정지 (분/일)</label><input class="finput" id="capaPlanStop" type="number" inputmode="numeric" min="0" placeholder="휴식·식사·조회" oninput="capaSetTime('planStop',this.value)"></div>
+        <div class="field"><label class="flabel">정지 손실 (분/일) <span id="capaLossHint" style="font-size:10px;font-weight:400;letter-spacing:0;color:var(--muted);"></span></label><input class="finput" id="capaLossStop" type="number" inputmode="numeric" min="0" placeholder="고장·셋업·대기" oninput="capaSetTime('lossStop',this.value)"></div>
+      </div>
       <div class="frow">
-        <div class="field"><label class="flabel">가동시간 (h/일)</label><input class="finput" id="capaHours" type="number" inputmode="decimal" min="0" step="0.5" oninput="capaDraft.hours=this.value;renderCapaResult()"></div>
+        <div class="field"><label class="flabel">부하시간 (h/일)</label><input class="finput" id="capaHours" type="number" inputmode="decimal" min="0" step="0.5" oninput="capaDraft.hours=this.value;renderCapaRateNote();renderCapaResult()"></div>
         <div class="field"><label class="flabel">가동일수 (일/월)</label><input class="finput" id="capaDays" type="number" inputmode="decimal" min="0" oninput="capaDraft.days=this.value;renderCapaYB();renderCapaResult()"></div>
       </div>
       <div class="frow">
@@ -2212,7 +2223,7 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
           <div class="field"><label class="flabel">연 가동일 (일)</label><input class="finput" id="capaCuYd" type="number" inputmode="numeric" min="0" max="366" placeholder="예: 260 − 공휴일·명절" oninput="capaSetCu('cuYearDays',this.value)"></div>
         </div>
         <div id="capaYBNote" class="calc-note" style="margin-top:6px;"></div></div>
-      <div class="calc-note" style="margin:-4px 0 14px;">※ 가동시간은 휴식·식사 시간을 뺀 실가동 기준 (예: 2교대 × 10h = 20h) · 공정별 가동률 · 직행률을 비우면 위 기본값이 적용됩니다</div>
+      <div class="calc-note" style="margin:-4px 0 14px;">※ 조업시간 − 계획 정지(휴식·식사·조회·계획 보전) = 부하시간 · 시간가동률 = (부하시간 − 정지 손실) ÷ 부하시간 · 공정별 가동률 · 직행률을 비우면 위 기본값이 적용됩니다</div>
 
       <div class="capa-sub">공정 구성</div>
       <div id="capaProcs"></div>
@@ -9083,7 +9094,62 @@ function capaSetDemand(v,src){
   }
   renderCapaResult();
 }
-function capaNew(){return {id:null,name:'',line:'',hours:20,days:22,avail:90,fpy:95,eff:85.5,demand:'',note:'',yearBasis:'w5',procs:[capaNewProc()]};}
+function capaNew(){return {id:null,name:'',line:'',rateMode:'time',lossBy:'pct',workH:22,planStop:120,lossStop:120,hours:20,days:22,avail:90,fpy:95,eff:85.5,demand:'',note:'',yearBasis:'w5',procs:[capaNewProc()]};}
+// 시간으로 계산 : 조업시간 − 계획 정지 = 부하시간 → 시간가동률 = (부하시간 − 정지 손실) ÷ 부하시간
+// 계산값을 hours · avail 에 그대로 넣어 두므로 캐파 계산 · 내보내기는 직접 입력과 같은 경로를 씀 (예전 저장본은 직접 입력)
+function capaTimeMode(d){return d&&d.rateMode==='time';}
+function capaTimeCalc(d){
+  const w=capaNum(d.workH)||0, ps=capaNum(d.planStop)||0, ls=capaNum(d.lossStop)||0;
+  const loadMin=Math.max(0,w*60-ps), runMin=Math.max(0,loadMin-ls);
+  return {w,ps,ls,loadMin,runMin,hours:loadMin/60,avail:loadMin>0?runMin/loadMin*100:0};
+}
+// 정지 손실을 모를 때(신규 프로젝트) : 가동률(%)을 넣으면 정지 손실(분)을 역산 — lossBy 'pct'
+// 정지 손실(분)을 넣으면 가동률을 계산 — lossBy 'min' · 마지막으로 입력한 쪽을 기준으로 유지
+function capaSyncTime(){
+  if(!capaTimeMode(capaDraft)) return;
+  const byPct=capaDraft.lossBy==='pct';
+  if(byPct){
+    const a=Math.min(100,Math.max(0,capaNum(capaDraft.avail)??90)), t0=capaTimeCalc(capaDraft);
+    capaDraft.lossStop=+(t0.loadMin*(1-a/100)).toFixed(1);
+  }
+  const t=capaTimeCalc(capaDraft);
+  capaDraft.hours=+t.hours.toFixed(4);
+  if(!byPct) capaDraft.avail=+t.avail.toFixed(2);
+  capaDraft.eff=+capaRates(capaDraft).e.toFixed(2);
+  const set=(id,v)=>{const el=document.getElementById(id);if(el&&document.activeElement!==el) el.value=v;};
+  set('capaHours',+t.hours.toFixed(2));
+  set('capaAvail',byPct?capaDraft.avail:+t.avail.toFixed(1));
+  set('capaLossStop',+(+capaDraft.lossStop).toFixed(1));
+  const ah=document.getElementById('capaLossHint');
+  if(ah) ah.textContent=byPct?'가동률 기준 역산':'직접 입력';
+}
+function capaSetTime(k,v){capaDraft[k]=v;if(k==='lossStop') capaDraft.lossBy='min';capaSyncTime();renderCapaRateNote();renderCapaResult();}
+function capaSetRateMode(m){
+  if(m==='time'&&capaDraft.workH==null){
+    // 직접 입력값에서 역산해 시간 칸을 채움 (계획 정지 0 · 결과 동일)
+    const h=capaNum(capaDraft.hours)||0, a=capaRates(capaDraft).a;
+    capaDraft.workH=h;capaDraft.planStop=0;capaDraft.lossStop=Math.round(h*60*(1-a/100));
+  }
+  capaDraft.rateMode=m;
+  renderCapaRateMode();capaSyncTime();renderCapaRateNote();renderCapaResult();
+}
+function renderCapaRateMode(){
+  const on=capaTimeMode(capaDraft), seg=document.getElementById('capaRateMode');
+  if(seg) seg.innerHTML=[['time','시간으로 계산'],['manual','직접 입력']].map(([k,l])=>`<button class="${(k==='time')===on?'on':''}" onclick="capaSetRateMode('${k}')">${l}</button>`).join('');
+  const box=document.getElementById('capaTimeBox'); if(box) box.style.display=on?'':'none';
+  const set=(id,v)=>{const el=document.getElementById(id);if(el&&document.activeElement!==el) el.value=v==null?'':v;};
+  set('capaWorkH',capaDraft.workH);set('capaPlanStop',capaDraft.planStop);set('capaLossStop',capaDraft.lossStop);
+  const h=document.getElementById('capaHours');
+  if(h){h.readOnly=on;h.classList.toggle('capa-auto',on);h.title=on?'조업시간 − 계획 정지로 자동 계산':'';}
+  const a=document.getElementById('capaAvail');
+  if(a) a.title=on?'가동률을 넣으면 정지 손실(분)을 역산 · 정지 손실을 넣으면 가동률을 계산':'';
+}
+// 보고서용 시간 산출 문구
+function capaTimeTxt(d){
+  if(!capaTimeMode(d)) return '';
+  const t=capaTimeCalc(d), f=x=>capaFmt(x,1).replace(/\.0$/,'');
+  return `조업 ${f(t.w)}h(${capaFmt(t.w*60)}분) − 계획 정지 ${capaFmt(t.ps)}분 = 부하 ${capaFmt(t.loadMin)}분 · 정지 손실 ${capaFmt(t.ls)}분 → 가동 ${capaFmt(t.runMin)}분 · 시간가동률 ${capaFmt(t.avail,1)}%`;
+}
 function capaNewProc(){return {name:'',src:'신규',par:1,ppl:'',pplNew:1,ct:'',eff:'',fpy:''};}
 // 가동률 · 양품 직행률 (%) — 예전 저장본은 종합효율(eff)을 가동률로, 직행률 100% 로 읽어 결과가 그대로 유지됨
 function capaRates(d){
@@ -9092,12 +9158,13 @@ function capaRates(d){
 }
 function capaSetRate(k,v){
   capaDraft[k]=v;
+  if(k==='avail'&&capaTimeMode(capaDraft)){capaDraft.lossBy='pct';capaSyncTime();}
   capaDraft.eff=+capaRates(capaDraft).e.toFixed(2);   // 예전 필드 호환 (종합효율)
   renderCapaRateNote();renderCapaResult();
 }
 function renderCapaRateNote(){
   const {a,q,e}=capaRates(capaDraft), el=document.getElementById('capaEffNote');
-  if(el) el.innerHTML=`종합효율 = 가동률 ${capaFmt(a,1).replace(/\.0$/,'')}% × 양품 직행률 ${capaFmt(q,1).replace(/\.0$/,'')}% = <b>${capaFmt(e,1)}%</b> — 효율 반영 C/T · 캐파 계산에 사용`;
+  if(el) el.innerHTML=(capaTimeMode(capaDraft)?capaTimeTxt(capaDraft).replace(/시간가동률 ([\d.,]+%)/,'시간가동률 <b>$1</b>')+'<br>':'')+`종합효율 = 가동률 ${capaFmt(a,1).replace(/\.0$/,'')}% × 양품 직행률 ${capaFmt(q,1).replace(/\.0$/,'')}% = <b>${capaFmt(e,1)}%</b> — 효율 반영 C/T · 캐파 계산에 사용`;
   document.querySelectorAll('#capaProcs .capa-eff-in').forEach(x=>x.placeholder='기본 '+capaFmt(a,1).replace(/\.0$/,''));
   document.querySelectorAll('#capaProcs .capa-fpy-in').forEach(x=>x.placeholder='기본 '+capaFmt(q,1).replace(/\.0$/,''));
 }
@@ -9166,6 +9233,7 @@ function renderCapa(){
   set('capaAvail',capaDraft.avail);set('capaFpy',capaDraft.fpy);
   set('capaDemand',capaDraft.demand);set('capaNote',capaDraft.note);
   const _dm=capaNum(capaDraft.demand);set('capaDemandY',_dm>0?Math.round(_dm*12):'');
+  renderCapaRateMode();capaSyncTime();
   renderCapaYB();renderCapaProcs();renderCapaRateNote();renderCapaResult();renderCapaList();
 }
 function renderCapaProcs(){
@@ -9388,7 +9456,7 @@ function renderCapaResult(){
     </table></div>`;
 
   h+=`<div class="card"><div class="capa-sub" style="margin-top:0;">산출 기준</div><div class="capa-formula">
-    · 가용시간 = 가동시간 × 3,600 = <b>${capaFmt(r.avail)}</b>초/일 · 월 가동 <b>${capaFmt(r.D,1).replace(/\.0$/,'')}</b>일<br>
+    · 가용시간 = 부하시간 × 3,600 = <b>${capaFmt(r.avail)}</b>초/일 · 월 가동 <b>${capaFmt(r.D,1).replace(/\.0$/,'')}</b>일<br>
     · 효율(종합효율) = 가동률 × 양품 직행률 &nbsp;·&nbsp; 공정별 값이 없으면 라인 기본값 (가동 ${capaFmt(r.A*100,1).replace(/\.0$/,'')}% · 직행 ${capaFmt(r.Q*100,1).replace(/\.0$/,'')}%)<br>
     · 기준 C/T = C/T ÷ 설비수 &nbsp;·&nbsp; 효율 반영 C/T = 기준 C/T ÷ 효율 &nbsp;·&nbsp; UPH = 3,600 ÷ 효율 반영 C/T<br>
     · 효율 미적용 캐파 = 가용시간 ÷ 기준 C/T (이론치) &nbsp;·&nbsp; 효율 적용 캐파 = 가용시간 ÷ 효율 반영 C/T (계획 · 부하율 · 판정 기준)<br>
@@ -9416,9 +9484,13 @@ function renderCapaList(){
       <button class="rpt-btn" style="margin-left:0;"${n?'':' disabled'} onclick="exportCapaMulti('csv')">CSV</button>
       <button class="rpt-btn" style="margin-left:0;"${n?'':' disabled'} onclick="exportCapaMulti('xlsx')">Excel</button>
     </div>`;
-  el.innerHTML=bar+list.map(c=>{
+  el.innerHTML=bar+list.map((c,i)=>{
     const r=calcCapa(c), st=capaSt(r.load), act=capaDraft&&capaDraft.id===c.id;
-    return `<div class="capa-saved${act?' on':''}${capaSel.has(c.id)?' sel':''}" onclick="loadCapa(${c.id})">
+    return `<div class="capa-saved${act?' on':''}${capaSel.has(c.id)?' sel':''}" id="capaSaved-${c.id}" onclick="loadCapa(${c.id})">
+      <div class="capa-ord" onclick="event.stopPropagation()">
+        <button title="위로" onclick="capaMoveSaved(${c.id},-1)"${i?'':' disabled'}>▲</button>
+        <button title="아래로" onclick="capaMoveSaved(${c.id},1)"${i<list.length-1?'':' disabled'}>▼</button>
+      </div>
       <label class="capa-chk" onclick="event.stopPropagation()"><input type="checkbox"${capaSel.has(c.id)?' checked':''}${r.valid?'':' disabled title="C/T 미입력 — 내보낼 수 없음"'} onchange="capaToggleSel(${c.id},this.checked)"></label>
       <div style="flex:1;min-width:0;">
         <div class="capa-saved-n">${projEsc(c.name)}${c.line?`<span>${projEsc(c.line)}</span>`:''}</div>
@@ -9463,14 +9535,31 @@ function loadCapa(id){
 function copyCapa(id){
   const c=(db.capas||[]).find(x=>x.id===id);if(!c) return;
   capaDraft=JSON.parse(JSON.stringify(c));
-  capaDraft.id=null;capaDraft.date=null;capaDraft.name=(c.name||'')+' (복사)';
+  capaDraft.id=null;capaDraft.date=null;delete capaDraft.ord;capaDraft.name=(c.name||'')+' (복사)';
   renderCapa();
   document.getElementById('page-capa')?.scrollTo({top:0,behavior:'smooth'});
   toast('복제됨 — 수정 후 저장하세요');
 }
 // ── 저장된 분석 선택 내보내기 : HTML 한 파일 · CSV 한 파일(분석별 블록) · Excel 한 파일(분석별 시트) ──
 let capaSel=new Set();
-function capaSavedList(){return (db.capas||[]).slice().sort((a,b)=>(b.updated||0)-(a.updated||0));}
+// 저장된 분석 순서 : 사용자가 ▲▼ 로 정한 순서(ord) — 순서가 정해지지 않은 분석(새로 저장 · 복제)은 맨 위에 최신순
+function capaSavedList(){
+  return (db.capas||[]).slice().sort((a,b)=>{
+    const ha=a.ord!=null, hb=b.ord!=null;
+    if(ha!==hb) return ha?1:-1;
+    if(ha&&a.ord!==b.ord) return a.ord-b.ord;
+    return (b.updated||0)-(a.updated||0);
+  });
+}
+function capaMoveSaved(id,dir){
+  const list=capaSavedList(), i=list.findIndex(c=>c.id===id), j=i+dir;
+  if(i<0||j<0||j>=list.length) return;
+  [list[i],list[j]]=[list[j],list[i]];
+  list.forEach((c,k)=>{c.ord=k;});           // 현재 보이는 순서대로 번호 다시 매김
+  if(capaDraft&&capaDraft.id!=null){const d=list.find(c=>c.id===capaDraft.id);if(d) capaDraft.ord=d.ord;}
+  save();renderCapaList();
+  document.getElementById('capaSaved-'+id)?.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
 function capaToggleSel(id,on){if(on) capaSel.add(id); else capaSel.delete(id); renderCapaList();}
 function capaSelAll(on){capaSel=new Set(on?capaSavedList().filter(c=>calcCapa(c).valid).map(c=>c.id):[]); renderCapaList();}
 function capaSelected(){return capaSavedList().filter(c=>capaSel.has(c.id)&&calcCapa(c).valid);}
@@ -9578,7 +9667,8 @@ function capaCsvRows(d){
   const n=(v,dp=0)=>v==null||!isFinite(v)?'':(+v).toFixed(dp);
   // 가로형 레이아웃 : [항목명 행 + 값 행] 블록 단위로 배치 (조건 → 공정별 → 라인 요약)
   const cond=[['분석명',e(d.name)],['라인/구분',e(d.line)],['작성일',e(localToday())],
-    ['가동시간(h/일)',n(r.H,2).replace(/\.?0+$/,'')],['가동일수(일/월)',n(r.D,1).replace(/\.0$/,'')],['가동률(%)',n(r.A*100,1).replace(/\.0$/,'')],['양품 직행률(%)',n(r.Q*100,1).replace(/\.0$/,'')],['종합효율(%)',n(r.E*100,1).replace(/\.0$/,'')],
+    ...(capaTimeMode(d)?(t=>[['조업시간(h/일)',n(t.w,2).replace(/\.?0+$/,'')],['계획 정지(분/일)',t.ps],['정지 손실(분/일)',t.ls]])(capaTimeCalc(d)):[]),
+    ['부하시간(h/일)',n(r.H,2).replace(/\.?0+$/,'')],['가동일수(일/월)',n(r.D,1).replace(/\.0$/,'')],['가동률(%)',n(r.A*100,1).replace(/\.0$/,'')],['양품 직행률(%)',n(r.Q*100,1).replace(/\.0$/,'')],['종합효율(%)',n(r.E*100,1).replace(/\.0$/,'')],
     ['월 요구수량(EA)',r.dem>0?r.dem:''],['연 요구수량(EA)',r.dem>0?Math.round(r.dem*12):''],['주·년 캐파 기준',e(r.ybLabel)],['주 가동일(일)',n(r.weekDays,2).replace(/\.?0+$/,'')],['연 가동일(일)',n(r.yearDays)],['비고',e(d.note)]];
   const rows=[
     [e('공정 캐파 분석'),...cond.map(c=>e(c[0]))],
@@ -9659,7 +9749,8 @@ function capaReportBody(d){
   <div class="nobrk"><h2>1. 분석 조건</h2>
   <table><tbody>
     <tr><th style="width:18%;">분석명</th><td>${esc(d.name||'—')}</td><th style="width:18%;">라인 / 구분</th><td>${esc(d.line||'—')}</td></tr>
-    <tr><th>가동시간</th><td>${capaFmt(r.H,2).replace(/\.?0+$/,'')} h/일 (가용 ${capaFmt(r.avail)}초)</td><th>가동일수</th><td>${capaFmt(r.D,1).replace(/\.0$/,'')} 일/월</td></tr>
+    <tr><th>부하시간</th><td>${capaFmt(r.H,2).replace(/\.?0+$/,'')} h/일 (가용 ${capaFmt(r.avail)}초)</td><th>가동일수</th><td>${capaFmt(r.D,1).replace(/\.0$/,'')} 일/월</td></tr>
+    ${capaTimeMode(d)?`<tr><th>가동률 산출</th><td colspan="3">${esc(capaTimeTxt(d))}</td></tr>`:''}
     <tr><th>가동률 × 직행률</th><td>${capaFmt(r.A*100,1).replace(/\.0$/,'')}% × ${capaFmt(r.Q*100,1).replace(/\.0$/,'')}% = <b>종합효율 ${capaFmt(r.E*100,1)}%</b></td><th>월 / 연 요구수량</th><td>${r.dem>0?capaFmt(r.dem)+' EA / '+capaFmt(r.dem*12)+' EA':'—'}</td></tr>
     <tr><th>주 · 년 캐파 기준</th><td colspan="3">${esc(r.ybLabel)} — 주 ${capaFmt(r.weekDays,1).replace(/\.0$/,'')}일 · 연 ${capaFmt(r.yearDays)}일 가동</td></tr>
     ${d.note?`<tr><th>비고</th><td colspan="3">${esc(d.note)}</td></tr>`:''}
@@ -9695,8 +9786,8 @@ function capaReportBody(d){
   <div style="font-size:9pt;color:#475569;line-height:1.9;">
     · 효율(종합효율) = 가동률 × 양품 직행률 (공정별 값이 없으면 라인 기본값)<br>
     · 기준 C/T = C/T ÷ 설비수 · 효율 반영 C/T = 기준 C/T ÷ 효율 · UPH = 3,600 ÷ 효율 반영 C/T<br>
-    · 효율 미적용 캐파 = 가동시간 × 3,600 ÷ 기준 C/T (이론치) · 효율 적용 캐파 = 가동시간 × 3,600 ÷ 효율 반영 C/T (부하율 · 판정 기준)<br>
-    · 일 캐파 = 가동시간 × 3,600 ÷ 효율 반영 C/T · 월 캐파 = 일 캐파 × 가동일수 · 주 · 년 캐파 = 일 캐파 × 주 · 연 가동일 (기준: ${esc(r.ybLabel)}, 주 ${capaFmt(r.weekDays,1).replace(/\.0$/,'')}일 · 연 ${capaFmt(r.yearDays)}일) · 라인 캐파 = 병목 공정(최소 캐파) 기준<br>
+    · 효율 미적용 캐파 = 부하시간 × 3,600 ÷ 기준 C/T (이론치) · 효율 적용 캐파 = 부하시간 × 3,600 ÷ 효율 반영 C/T (부하율 · 판정 기준)<br>
+    · 일 캐파 = 부하시간 × 3,600 ÷ 효율 반영 C/T · 월 캐파 = 일 캐파 × 가동일수 · 주 · 년 캐파 = 일 캐파 × 주 · 연 가동일 (기준: ${esc(r.ybLabel)}, 주 ${capaFmt(r.weekDays,1).replace(/\.0$/,'')}일 · 연 ${capaFmt(r.yearDays)}일) · 라인 캐파 = 병목 공정(최소 캐파) 기준<br>
     · Takt Time = 가용시간 ÷ (월 요구수량 ÷ 가동일수) · 부하율 = 요구수량 ÷ 캐파 · 필요 설비 = ⌈C/T ÷ (Takt × 효율)⌉<br>
     · 라인 밸런스 = Σ(C/T ÷ 설비수) ÷ (공정수 × 최대값) · 총 인원 = 기존 + 신규 · UPPH = UPH ÷ 총 인원 · 판정: 부하율 85% 미만 여유 / 85~100% 주의 / 100% 초과 부족
   </div>
@@ -9817,7 +9908,8 @@ function capaXlsxSheet(wb,d,sheetName){
   section('1. 분석 조건');
   hTable([
     ['분석명',d.name||'—'],['라인 / 구분',d.line||'—'],['작성일',localToday()],
-    ['가동시간\n(h/일)',r.H,'General'],['가용시간\n(초/일)',r.avail,'#,##0'],['가동일수\n(일/월)',r.D,'General'],
+    ...(capaTimeMode(d)?(t=>[['조업시간\n(h/일)',t.w,'General'],['계획 정지\n(분/일)',t.ps,'#,##0'],['정지 손실\n(분/일)',t.ls,'#,##0']])(capaTimeCalc(d)):[]),
+    ['부하시간\n(h/일)',r.H,'General'],['가용시간\n(초/일)',r.avail,'#,##0'],['가동일수\n(일/월)',r.D,'General'],
     ['가동률',r.A,'0.0%'],['양품\n직행률',r.Q,'0.0%'],['종합효율\n(가동×직행)',r.E,'0.0%',{bold:true}],['월 요구수량\n(EA)',r.dem>0?r.dem:'—','#,##0'],['연 요구수량\n(EA)',r.dem>0?Math.round(r.dem*12):'—','#,##0'],
     ['주·년 캐파 기준',`${CAPA_YB[r.ybKey].s} · 연 ${capaFmt(r.yearDays)}일`],['주 가동일\n(일)',r.weekDays,'General'],['연 가동일\n(일)',r.yearDays,'#,##0'],
     ['비고',d.note||'']
@@ -9913,8 +10005,8 @@ function capaXlsxSheet(wb,d,sheetName){
   // ── 5. 산출 기준 ──
   section('5. 산출 기준');
   ['· 효율(종합효율) = 가동률 × 양품 직행률 (공정별 값이 없으면 라인 기본값) · 기준 C/T = C/T ÷ 설비수 · 효율 반영 C/T = 기준 C/T ÷ 효율 · UPH = 3,600 ÷ 효율 반영 C/T',
-   '· 효율 미적용 캐파 = 가동시간 × 3,600 ÷ 기준 C/T (이론치) · 효율 적용 캐파 = 가동시간 × 3,600 ÷ 효율 반영 C/T (부하율 · 판정 기준)',
-   `· 일 캐파 = 가동시간 × 3,600 ÷ 효율 반영 C/T · 월 캐파 = 일 캐파 × 가동일수 · 주 · 년 캐파 = 일 캐파 × 주 · 연 가동일 (기준: ${r.ybLabel})`,
+   '· 효율 미적용 캐파 = 부하시간 × 3,600 ÷ 기준 C/T (이론치) · 효율 적용 캐파 = 부하시간 × 3,600 ÷ 효율 반영 C/T (부하율 · 판정 기준)',
+   `· 일 캐파 = 부하시간 × 3,600 ÷ 효율 반영 C/T · 월 캐파 = 일 캐파 × 가동일수 · 주 · 년 캐파 = 일 캐파 × 주 · 연 가동일 (기준: ${r.ybLabel})`,
    '· 라인 캐파 = 병목 공정(최소 캐파) 기준 · 총 인원 = 기존 + 신규 · UPPH = UPH ÷ 총 인원 · 라인 밸런스 = Σ기준 C/T ÷ (공정수 × 최대값)',
    '· Takt Time = 가용시간 ÷ (월 요구수량 ÷ 가동일수) · 부하율 = 요구수량 ÷ 캐파 · 필요 설비 = ⌈C/T ÷ (Takt × 효율)⌉',
    '· 판정: 부하율 85% 미만 여유 / 85~100% 주의 / 100% 초과 부족'
