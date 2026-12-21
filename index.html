@@ -413,16 +413,19 @@ window.addEventListener('load', async () => {
 });
 </script>
 <!-- 날짜 입력 달력 기본 스타일 (앱 스타일보다 먼저 — 앱 테마가 덮어씀) -->
+<!-- 글꼴 : Pretendard (무료 · SIL OFL) — 로드 실패 시 맑은 고딕 / Apple SD 고딕 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Share+Tech+Mono&family=Barlow+Condensed:wght@500;600;700;900&display=swap');
 :root{
   --bg:#07090d; --surf:#0d1117; --card:#131920; --card2:#181f2b;
   --border:#232d3d; --border2:#344155;
   --amber:#a5b0f0; --amber2:#a5b0f0; --amber-d:#3747ac;
   --green:#5fd0a5; --red:#ff7b7b; --blue:#a5b0f0; --purple:#b8c4d3;
   --text:#f1f5f9; --muted:#9aa8ba; --muted2:#bcc7d5; --ph:#66758a;
-  --mono:'Share Tech Mono',monospace; --sans:'Noto Sans KR',sans-serif; --cond:'Barlow Condensed',sans-serif;
+  /* 글꼴 : Pretendard 하나로 통일 (PC · 안드로이드 · 아이폰 같은 모양) — 숫자는 자릿수 폭을 맞춰 세로 정렬 */
+  --font:'Pretendard Variable',Pretendard,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;
+  --mono:var(--font); --sans:var(--font); --cond:var(--font);
   --sb:env(safe-area-inset-bottom,0px); --st:env(safe-area-inset-top,0px);
   --r:12px; --r-sm:9px;
 }
@@ -435,8 +438,9 @@ body.light{
   --text:#111827; --muted:#4b5563; --muted2:#374151; --ph:#9ca3af;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+button,input,select,textarea,optgroup{font-family:inherit;}   /* 버튼 · 입력칸도 앱 글꼴 사용 (브라우저 기본 글꼴 방지) */
 html,body{height:100%;overflow:hidden;background:var(--bg);}
-body{font-family:var(--sans);color:var(--text);display:flex;flex-direction:column;height:100dvh;}
+body{font-family:var(--sans);font-variant-numeric:tabular-nums;color:var(--text);display:flex;flex-direction:column;height:100dvh;}
 
 /* TOPBAR */
 .topbar{background:rgba(13,17,23,0.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:calc(var(--st)+9px) 16px 9px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:relative;z-index:10;}
@@ -509,6 +513,7 @@ input.kr-date:hover,input.kr-date:focus{background-image:url("data:image/svg+xml
 .kr-btns{display:flex;gap:6px;margin-top:7px;}
 .kr-btns button{flex:1;border:1px solid var(--border2);background:var(--card2);color:var(--text);border-radius:7px;padding:6px 0;font-size:12px;font-weight:700;cursor:pointer;}
 .kr-btns button[data-a="clear"]{color:var(--red);}
+.kr-btns button[data-a="ok"]{flex:1.4;background:#3747ac;border-color:#3747ac;color:#fff;}
 .theme-btn{background:none;border:1px solid var(--border2);border-radius:8px;color:var(--muted2);font-size:16px;padding:6px 9px;cursor:pointer;transition:all .2s;}
 .theme-btn:hover,.theme-btn:active{border-color:var(--amber);color:var(--amber);}
 /* 동기화 뱃지 */
@@ -1109,6 +1114,9 @@ body.light{--cp-day:#3747ac;--cp-week:#0f8578;--cp-month:#a8690f;--cp-year:#b833
 .capa-saved:hover{border-color:var(--border2);}
 .capa-saved.on{border-color:var(--amber);}
 .capa-saved.sel{background:#5a68c00d;}
+.capa-proc-grid .finput.capa-ovr{border-color:var(--ev-prog);color:var(--ev-prog);font-weight:700;}
+.capa-ovr-note{margin-top:6px;padding:7px 10px;border:1px solid color-mix(in srgb,var(--ev-prog) 45%,transparent);border-radius:8px;color:var(--ev-prog);font-size:12px;line-height:1.6;}
+.capa-ovr-note button{margin-left:6px;border:1px solid var(--ev-prog);background:transparent;color:var(--ev-prog);border-radius:6px;padding:2px 9px;font-size:11.5px;font-weight:700;cursor:pointer;}
 .finput.capa-auto{background:var(--bg);color:var(--amber);border-style:dashed;cursor:default;}
 .capa-ord{display:flex;flex-direction:column;gap:3px;flex-shrink:0;}
 .capa-ord button{width:26px;height:19px;padding:0;border:1px solid var(--border2);border-radius:5px;background:transparent;color:var(--muted2);font-size:9px;line-height:1;cursor:pointer;}
@@ -1483,6 +1491,7 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
         <div class="field"><label class="flabel">사용 여부</label>
           <div class="fselect-w"><select class="fselect" id="eqStatus" onchange="onEqStatusSelectChange(this)"></select></div>
         </div>
+        <div class="field"><label class="flabel">통계 계산</label><label style="display:flex;align-items:center;gap:7px;min-height:46px;cursor:pointer;user-select:none;"><input type="checkbox" id="eqStatOn" checked style="width:18px;height:18px;accent-color:var(--green);cursor:pointer;flex-shrink:0;"><span style="font-size:12px;color:var(--muted2);line-height:1.4;">MTBF · 통계 계산 적용<br><span style="color:var(--muted);font-size:11px;">해제 시 통계 탭 · KPI 에서 제외</span></span></label></div>
       </div>
 
       <!-- 장비 등급 -->
@@ -2200,7 +2209,7 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
       </div>
       <div class="field"><label class="flabel">부하시간 · 가동률 입력 방식</label><div class="seg" id="capaRateMode"></div></div>
       <div id="capaTimeBox" class="frow3">
-        <div class="field"><label class="flabel">조업시간 (h/일)</label><input class="finput" id="capaWorkH" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="예) 22" oninput="capaSetTime('workH',this.value)"></div>
+        <div class="field"><label class="flabel">총 가동시간 (h/일)</label><input class="finput" id="capaWorkH" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="예) 22" oninput="capaSetTime('workH',this.value)"></div>
         <div class="field"><label class="flabel">계획 정지 (분/일)</label><input class="finput" id="capaPlanStop" type="number" inputmode="numeric" min="0" placeholder="휴식·식사·조회" oninput="capaSetTime('planStop',this.value)"></div>
         <div class="field"><label class="flabel">정지 손실 (분/일) <span id="capaLossHint" style="font-size:10px;font-weight:400;letter-spacing:0;color:var(--muted);"></span></label><input class="finput" id="capaLossStop" type="number" inputmode="numeric" min="0" placeholder="고장·셋업·대기" oninput="capaSetTime('lossStop',this.value)"></div>
       </div>
@@ -2223,7 +2232,7 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
           <div class="field"><label class="flabel">연 가동일 (일)</label><input class="finput" id="capaCuYd" type="number" inputmode="numeric" min="0" max="366" placeholder="예: 260 − 공휴일·명절" oninput="capaSetCu('cuYearDays',this.value)"></div>
         </div>
         <div id="capaYBNote" class="calc-note" style="margin-top:6px;"></div></div>
-      <div class="calc-note" style="margin:-4px 0 14px;">※ 조업시간 − 계획 정지(휴식·식사·조회·계획 보전) = 부하시간 · 시간가동률 = (부하시간 − 정지 손실) ÷ 부하시간 · 공정별 가동률 · 직행률을 비우면 위 기본값이 적용됩니다</div>
+      <div class="calc-note" style="margin:-4px 0 14px;">※ 총 가동시간 − 계획 정지(휴식·식사·조회·계획 보전) = 부하시간 · 시간가동률 = (부하시간 − 정지 손실) ÷ 부하시간 · 공정별 가동률 · 직행률을 비우면 위 기본값이 적용됩니다</div>
 
       <div class="capa-sub">공정 구성</div>
       <div id="capaProcs"></div>
@@ -2632,6 +2641,7 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
       <div class="field"><label class="flabel">사용 여부</label>
         <div class="fselect-w"><select class="fselect" id="eEqStatus" onchange="onEqStatusSelectChange(this)"></select></div>
       </div>
+      <div class="field"><label class="flabel">통계 계산</label><label style="display:flex;align-items:center;gap:7px;min-height:46px;cursor:pointer;user-select:none;"><input type="checkbox" id="eEqStatOn" checked style="width:18px;height:18px;accent-color:var(--green);cursor:pointer;flex-shrink:0;"><span style="font-size:12px;color:var(--muted2);line-height:1.4;">MTBF · 통계 계산 적용<br><span style="color:var(--muted);font-size:11px;">해제 시 통계 탭 · KPI 에서 제외</span></span></label></div>
     </div>
 
     <div style="font-family:var(--cond);font-size:14px;font-weight:700;letter-spacing:2px;color:var(--muted2);margin:12px 0 8px;display:flex;align-items:center;gap:8px;">관리 우선순위 등급<span style="flex:1;height:1px;background:var(--border);display:block;"></span><button onclick="openGradeGuide()" style="background:none;border:1px solid var(--border2);border-radius:5px;color:var(--muted2);font-family:var(--cond);font-size:9px;font-weight:700;padding:2px 8px;cursor:pointer;letter-spacing:1px;">기준표 ▸</button></div>
@@ -3092,10 +3102,11 @@ function _krFoot(_,__,fp){
   let f=fp.calendarContainer.querySelector('.kr-foot');
   if(!f){
     f=document.createElement('div');f.className='kr-foot';
-    f.innerHTML='<div class="kr-hols"></div><div class="kr-btns"><button type="button" data-a="today">오늘</button><button type="button" data-a="clear">지우기</button></div>';
+    f.innerHTML='<div class="kr-hols"></div><div class="kr-btns"><button type="button" data-a="today">오늘</button><button type="button" data-a="clear">지우기</button><button type="button" data-a="ok">확인</button></div>';
     f.addEventListener('click',e=>{
       const a=e.target.dataset&&e.target.dataset.a;if(!a) return;
-      if(a==='clear') fp.clear(); else fp.setDate(new Date(),true);
+      // 확인 : 고른 날짜 · 시간 그대로 닫기 (빈 곳을 눌러 닫지 않아도 됨)
+      if(a==='clear') fp.clear(); else if(a==='today') fp.setDate(new Date(),true);
       fp.close();
     });
     fp.calendarContainer.appendChild(f);
@@ -3892,6 +3903,13 @@ function onEqStatusSelectChange(sel){
     sel.value = getEqStatuses().includes(prev) ? prev : '정상';
     toast('상태 삭제: '+name);
   }
+  // 단종으로 바꾸면 통계 계산 · 연간 점검 계획 체크 자동 해제, 단종에서 다른 상태로 되돌리면 다시 체크
+  const toEol=sel.value==='단종', fromEol=prev==='단종'&&!toEol;
+  if(toEol||fromEol){
+    const pre=sel.id==='eEqStatus'?'eEq':'eq';
+    ['StatOn','InspOn'].forEach(k=>{const c=document.getElementById(pre+k);if(c) c.checked=!toEol;});
+    if(toEol) toast('단종 — 통계 계산 · 연간 점검 계획에서 제외됩니다');
+  }
   sel.dataset.prev = sel.value;
 }
 function renderAllEqStatusUI(){
@@ -3907,6 +3925,13 @@ function renderAllEqStatusUI(){
   wrap.innerHTML=['ALL',...list].map(t=>`<button class="filter-chip${eqStatusFilter===t?' active':''}" data-status="${esc(t)}" onclick="setEqStatusFilter('${escJs(t)}')">${esc(t)}</button>`).join('');
 }
 // 연간 점검 계획 대상 : 점검주기 있음 · 고장/단종 아님 · '연간 점검 계획 적용' 체크
+// MTBF · 통계 계산 대상 : '통계 계산 적용' 체크된 장비 (예전 장비는 적용) · 장비가 지워진 기록은 그대로 포함
+// 체크를 한 번도 저장하지 않은 예전 장비는 단종이면 제외, 아니면 적용
+function statOnOf(e){return e.statOn!=null?e.statOn!==false:e.status!=='단종';}
+function inspOnOf(e){return e.inspOn!=null?e.inspOn!==false:e.status!=='단종';}
+function statEq(e){return !e||statOnOf(e);}
+function statEqs(){return db.eqs.filter(statEq);}
+function statMaints(){return db.maints.filter(m=>statEq(db.eqs.find(e=>e.id===m.eqId)));}
 function annualPlanEqs(){return db.eqs.filter(e=>e.cycle&&e.status!=='단종'&&e.status!=='고장'&&e.inspOn!==false);}
 
 // ══════ 부품 검색 ══════
@@ -4333,6 +4358,7 @@ async function registerEq(){
     loc:document.getElementById('eqLoc').value.trim(),
     cycle:parseInt(document.getElementById('eqInspCycle').value)||0,
     inspOn:document.getElementById('eqInspOn').checked,
+    statOn:document.getElementById('eqStatOn').checked,
     dailyH:Math.min(parseFloat(document.getElementById('eqDailyH').value)||24,24),
     workDays:Math.min(parseInt(document.getElementById('eqWorkDays').value)||0,31),
     status:document.getElementById('eqStatus').value||'정상',
@@ -4356,6 +4382,7 @@ function clearEqForm(){
   const pw=document.getElementById('eqPower');if(pw)pw.value='';
   const st=document.getElementById('eqStatus');if(st){st.value='정상';st.dataset.prev='정상';}
   const io=document.getElementById('eqInspOn');if(io)io.checked=true;
+  const so=document.getElementById('eqStatOn');if(so)so.checked=true;
   _eqPhotoNew=[];renderEqPhotoPreview('new');
   ['S','A','B','C'].forEach(g=>{
     const b=document.getElementById('gbtn-'+g);if(b)b.className='grade-btn';
@@ -4432,6 +4459,7 @@ function renderEqList(){
             ${eq.loc?`<span class="badge badge-gray">${hlText(eq.loc,eqSearchQ)}</span>`:''}
             ${eqStatusBadge(eq.status)}
             ${eq.cycle&&eq.inspOn===false?`<span class="badge badge-gray">연간점검 미적용</span>`:''}
+            ${!statOnOf(eq)?`<span class="badge badge-gray">통계 제외</span>`:''}
             ${eq.power?`<span class="badge badge-amber">${eq.power}</span>`:''}
             ${eq.airPres?`<span class="badge badge-blue" style="background:#5a68c018;border-color:#5a68c030;color:var(--blue);">${eq.airPres}MPa</span>`:''}
             ${(eqDailyH(eq.id)<24||eqWorkDays(eq.id))?`<span class="badge badge-gray">${eqDailyH(eq.id)}h · ${eqWorkDays(eq.id)?'월 '+eqWorkDays(eq.id)+'일':'매일'}</span>`:''}
@@ -4572,7 +4600,8 @@ function openEqEdit(i){
   document.getElementById('eEqDailyH').value=eq.dailyH||'';
   document.getElementById('eEqWorkDays').value=eq.workDays||'';
   renderEqStatusSelect('eEqStatus', eq.status||'정상');
-  document.getElementById('eEqInspOn').checked=eq.inspOn!==false;
+  document.getElementById('eEqInspOn').checked=inspOnOf(eq);
+  document.getElementById('eEqStatOn').checked=statOnOf(eq);
   document.getElementById('eEqMemo').value=eq.memo||'';
   // 전기
   document.getElementById('eEqPower').value=eq.power||'';
@@ -4608,6 +4637,7 @@ async function saveEqEdit(){
     loc:document.getElementById('eEqLoc').value.trim(),
     cycle:parseInt(document.getElementById('eEqCycle').value)||0,
     inspOn:document.getElementById('eEqInspOn').checked,
+    statOn:document.getElementById('eEqStatOn').checked,
     dailyH:Math.min(parseFloat(document.getElementById('eEqDailyH').value)||24,24),
     workDays:Math.min(parseInt(document.getElementById('eEqWorkDays').value)||0,31),
     status:document.getElementById('eEqStatus').value||'정상',
@@ -5869,12 +5899,12 @@ function kpiYearActual(year){
   if(ys>today) return null;
   const ye=year+'-12-31'>today?today:year+'-12-31';
   const getD=m=>(m.start?m.start.slice(0,10):null)||m.date;
-  const ms=db.maints.filter(m=>{const d=getD(m);return d&&d>=ys&&d<=ye;});
+  const ms=statMaints().filter(m=>{const d=getD(m);return d&&d>=ys&&d<=ye;});
   if(!ms.length&&year<cy) return null;   // 기록 없는 지난 연도
   const failList=ms.filter(m=>m.type==='고장');
   // 가동시간 : 그 해에 설치돼 있던 장비 (단종 장비는 그 해 정비 기록이 있을 때만)
   let opH=0;
-  db.eqs.forEach(eq=>{
+  statEqs().forEach(eq=>{
     if(eq.status==='단종'&&!ms.some(m=>m.eqId===eq.id)) return;
     const s=eq.install&&eq.install>ys?eq.install:ys;
     if(s<=ye) opH+=eqOpHours(eq.id,s,ye);
@@ -6089,25 +6119,28 @@ function renderStats(){
   const fFrom=document.getElementById('sFilterDateFrom')?.value||'';
   const fTo=document.getElementById('sFilterDateTo')?.value||'';
   // 날짜 필터 적용된 정비 목록 (정비일 기준)
-  const filteredMaints=db.maints.filter(m=>{
+  const filteredMaints=statMaints().filter(m=>{
     const md=(m.start?m.start.slice(0,10):null)||m.date;
     const mf=!fFrom||md>=fFrom;
     const mt=!fTo||md<=fTo;
     return mf&&mt;
   });
-  document.getElementById('k-eq').textContent=db.eqs.length;
+  document.getElementById('k-eq').textContent=statEqs().length;
+  const _exN=db.eqs.length-statEqs().length;
+  const _kEqSub=document.getElementById('k-eq').nextElementSibling;
+  if(_kEqSub) _kEqSub.textContent=_exN?`대 · 통계 제외 ${_exN}대`:'대';
   document.getElementById('k-maint').textContent=filteredMaints.length;
   document.getElementById('k-fail').textContent=filteredMaints.filter(m=>m.type==='고장').length;
   document.getElementById('k-cost').textContent=fmtCost(maintCostSum(filteredMaints));
   const kCostSub=document.getElementById('k-cost-sub');
-  if(kCostSub) kCostSub.textContent=(fFrom||fTo)?`기간 내 · 전체 ${fmtCost(maintCostSum(db.maints))}`:'누적';
+  if(kCostSub) kCostSub.textContent=(fFrom||fTo)?`기간 내 · 전체 ${fmtCost(maintCostSum(statMaints()))}`:'누적';
 
   // MTBF/MTTR 목록
   const mtEl=document.getElementById('mtbfList');
   const onlyWithRecords=document.getElementById('btnStatsMtbfOnly')?.dataset.on!=='0';
-  const eqsWithRecords=db.eqs.filter(eq=>filteredMaints.some(m=>m.eqId===eq.id));
-  const activeEqs=onlyWithRecords ? eqsWithRecords : db.eqs;
-  const hiddenCount=db.eqs.length-eqsWithRecords.length;
+  const eqsWithRecords=statEqs().filter(eq=>filteredMaints.some(m=>m.eqId===eq.id));
+  const activeEqs=onlyWithRecords ? eqsWithRecords : statEqs();
+  const hiddenCount=statEqs().length-eqsWithRecords.length;
   // 접힌 상태에서도 보이는 요약 : 대상 장비 · 고장 · 부품비용
   const mtbfMeta=document.getElementById('mtbfCollMeta');
   if(mtbfMeta){
@@ -6270,7 +6303,7 @@ function drawMonthlyChart(filteredMaints,exportCanvas,exportW,range){
   }
   const counts=months.map(m=>maints.filter(mt=>{const md=(mt.start?mt.start.slice(0,10):null)||mt.date;return md&&md.startsWith(m);}).length);
   if(!counts.some(c=>c>0)){
-    ctx.fillStyle=mutedCol;ctx.textAlign='center';ctx.font='14px monospace';ctx.fillText('데이터 없음',W/2,H/2);return;
+    ctx.fillStyle=mutedCol;ctx.textAlign='center';ctx.font='14px "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif';ctx.fillText('데이터 없음',W/2,H/2);return;
   }
   const pad={t:20,r:12,b:48,l:42};
   const cW=W-pad.l-pad.r,cH=H-pad.t-pad.b;
@@ -6289,13 +6322,13 @@ function drawMonthlyChart(filteredMaints,exportCanvas,exportW,range){
     const y=pad.t+cH-bh;
     if(bh>0){ctx.fillStyle='#5a68c0';ctx.beginPath();ctx.roundRect(x,y,bw,bh,Math.min(3,bw/2));ctx.fill();}
     if(i%lblStep===0){
-      ctx.fillStyle=textCol;ctx.textAlign='center';ctx.font=lblFont+'px monospace';
+      ctx.fillStyle=textCol;ctx.textAlign='center';ctx.font=lblFont+'px "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif';
       const lbl=sameYear&&months.length>=6?(+months[i].slice(5))+'월':(months.length>8?months[i].slice(5):months[i].slice(2));
       ctx.fillText(lbl,x+bw/2,H-10);
     }
-    if(c>0){ctx.fillStyle=isLight?'#3747ac':'#a5b0f0';ctx.font='bold '+cntFont+'px monospace';ctx.fillText(c,x+bw/2,y-5);}
+    if(c>0){ctx.fillStyle=isLight?'#3747ac':'#a5b0f0';ctx.font='bold '+cntFont+'px "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif';ctx.fillText(c,x+bw/2,y-5);}
   });
-  ctx.fillStyle=mutedCol;ctx.font='11px monospace';ctx.textAlign='right';
+  ctx.fillStyle=mutedCol;ctx.font='11px "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif';ctx.textAlign='right';
   for(let i=0;i<=4;i++){const v=Math.round(mx*i/4);const y=pad.t+cH*(1-i/4);ctx.fillText(v,pad.l-4,y+4);}
 }
 
@@ -6316,7 +6349,7 @@ function drawTypeChart(filteredMaints,exportCanvas,exportW){
   const COLS=types.map(getMaintTypeColor);
   const counts=types.map(t=>maints.filter(m=>m.type===t).length);
   const total=counts.reduce((a,b)=>a+b,0);
-  if(!total){ctx.fillStyle=mutedCol;ctx.textAlign='center';ctx.font='14px monospace';ctx.fillText('데이터 없음',W/2,H/2);return;}
+  if(!total){ctx.fillStyle=mutedCol;ctx.textAlign='center';ctx.font='14px "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif';ctx.fillText('데이터 없음',W/2,H/2);return;}
   const cx=W*0.33,cy=H/2,R=Math.min(cx,cy)*0.85,ri=R*0.54;
   let ang=-Math.PI/2;
   counts.forEach((c,i)=>{
@@ -6328,15 +6361,15 @@ function drawTypeChart(filteredMaints,exportCanvas,exportW){
     ang+=sl;
   });
   ctx.beginPath();ctx.arc(cx,cy,ri,0,Math.PI*2);ctx.fillStyle=bgCol;ctx.fill();
-  ctx.fillStyle=textCol;ctx.textAlign='center';ctx.font='bold 20px monospace';ctx.fillText(total,cx,cy+6);
-  ctx.fillStyle=mutedCol;ctx.font='11px monospace';ctx.fillText('TOTAL',cx,cy+20);
+  ctx.fillStyle=textCol;ctx.textAlign='center';ctx.font='bold 20px "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif';ctx.fillText(total,cx,cy+6);
+  ctx.fillStyle=mutedCol;ctx.font='11px "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif';ctx.fillText('TOTAL',cx,cy+20);
   const rowH=Math.min(26,(H-8)/types.length);
   const lx=W*0.60,lsy=H/2-(types.length*rowH)/2;
   types.forEach((t,i)=>{
     const y=lsy+i*rowH;
     ctx.fillStyle=COLS[i];ctx.fillRect(lx,y,12,12);
-    ctx.fillStyle=textCol;ctx.textAlign='left';ctx.font='13px monospace';ctx.fillText(t,lx+18,y+11);
-    ctx.fillStyle=countCol;ctx.textAlign='right';ctx.font='13px monospace';ctx.fillText(counts[i]+'건',W-4,y+11);
+    ctx.fillStyle=textCol;ctx.textAlign='left';ctx.font='13px "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif';ctx.fillText(t,lx+18,y+11);
+    ctx.fillStyle=countCol;ctx.textAlign='right';ctx.font='13px "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif';ctx.fillText(counts[i]+'건',W-4,y+11);
   });
 }
 
@@ -7595,18 +7628,18 @@ function downloadFile(name,content,type){
 function getStatsExportData(all){
   const fFrom=all?'':(document.getElementById('sFilterDateFrom')?.value||'');
   const fTo=all?'':(document.getElementById('sFilterDateTo')?.value||'');
-  const fm=db.maints.filter(m=>{
+  const fm=statMaints().filter(m=>{
     const md=(m.start?m.start.slice(0,10):null)||m.date;
     return (!fFrom||md>=fFrom)&&(!fTo||md<=fTo);
   });
   const periodLabel=(fFrom||fTo)?`${fFrom||'처음'} ~ ${fTo||'현재'}`:'전체 기간';
   const kpi={
-    eqCount:db.eqs.length,
+    eqCount:statEqs().length,
     maintCount:fm.length,
     failCount:fm.filter(m=>m.type==='고장').length,
     totalCost:fm.reduce((s,m)=>s+(m.partCost||0),0)
   };
-  const perEq=db.eqs.map(eq=>{
+  const perEq=statEqs().map(eq=>{
     const all=fm.filter(m=>m.eqId===eq.id);
     if(!all.length) return null;
     return {
@@ -9095,7 +9128,7 @@ function capaSetDemand(v,src){
   renderCapaResult();
 }
 function capaNew(){return {id:null,name:'',line:'',rateMode:'time',lossBy:'pct',workH:22,planStop:120,lossStop:120,hours:20,days:22,avail:90,fpy:95,eff:85.5,demand:'',note:'',yearBasis:'w5',procs:[capaNewProc()]};}
-// 시간으로 계산 : 조업시간 − 계획 정지 = 부하시간 → 시간가동률 = (부하시간 − 정지 손실) ÷ 부하시간
+// 시간으로 계산 : 총 가동시간 − 계획 정지 = 부하시간 → 시간가동률 = (부하시간 − 정지 손실) ÷ 부하시간
 // 계산값을 hours · avail 에 그대로 넣어 두므로 캐파 계산 · 내보내기는 직접 입력과 같은 경로를 씀 (예전 저장본은 직접 입력)
 function capaTimeMode(d){return d&&d.rateMode==='time';}
 function capaTimeCalc(d){
@@ -9113,7 +9146,7 @@ function capaSyncTime(){
     capaDraft.lossStop=+(t0.loadMin*(1-a/100)).toFixed(1);
   }
   const t=capaTimeCalc(capaDraft);
-  capaDraft.hours=+t.hours.toFixed(4);
+  capaDraft.hours=t.hours;   // 반올림하지 않음 (23.3333h 로 자르면 월 캐파가 629,999 처럼 1 모자라게 나옴)
   if(!byPct) capaDraft.avail=+t.avail.toFixed(2);
   capaDraft.eff=+capaRates(capaDraft).e.toFixed(2);
   const set=(id,v)=>{const el=document.getElementById(id);if(el&&document.activeElement!==el) el.value=v;};
@@ -9140,7 +9173,7 @@ function renderCapaRateMode(){
   const set=(id,v)=>{const el=document.getElementById(id);if(el&&document.activeElement!==el) el.value=v==null?'':v;};
   set('capaWorkH',capaDraft.workH);set('capaPlanStop',capaDraft.planStop);set('capaLossStop',capaDraft.lossStop);
   const h=document.getElementById('capaHours');
-  if(h){h.readOnly=on;h.classList.toggle('capa-auto',on);h.title=on?'조업시간 − 계획 정지로 자동 계산':'';}
+  if(h){h.readOnly=on;h.classList.toggle('capa-auto',on);h.title=on?'총 가동시간 − 계획 정지로 자동 계산':'';}
   const a=document.getElementById('capaAvail');
   if(a) a.title=on?'가동률을 넣으면 정지 손실(분)을 역산 · 정지 손실을 넣으면 가동률을 계산':'';
 }
@@ -9148,7 +9181,7 @@ function renderCapaRateMode(){
 function capaTimeTxt(d){
   if(!capaTimeMode(d)) return '';
   const t=capaTimeCalc(d), f=x=>capaFmt(x,1).replace(/\.0$/,'');
-  return `조업 ${f(t.w)}h(${capaFmt(t.w*60)}분) − 계획 정지 ${capaFmt(t.ps)}분 = 부하 ${capaFmt(t.loadMin)}분 · 정지 손실 ${capaFmt(t.ls)}분 → 가동 ${capaFmt(t.runMin)}분 · 시간가동률 ${capaFmt(t.avail,1)}%`;
+  return `총 가동 ${f(t.w)}h(${capaFmt(t.w*60)}분) − 계획 정지 ${capaFmt(t.ps)}분 = 부하 ${capaFmt(t.loadMin)}분 · 정지 손실 ${capaFmt(t.ls)}분 → 가동 ${capaFmt(t.runMin)}분 · 시간가동률 ${capaFmt(t.avail,1)}%`;
 }
 function capaNewProc(){return {name:'',src:'신규',par:1,ppl:'',pplNew:1,ct:'',eff:'',fpy:''};}
 // 가동률 · 양품 직행률 (%) — 예전 저장본은 종합효율(eff)을 가동률로, 직행률 100% 로 읽어 결과가 그대로 유지됨
@@ -9167,6 +9200,16 @@ function renderCapaRateNote(){
   if(el) el.innerHTML=(capaTimeMode(capaDraft)?capaTimeTxt(capaDraft).replace(/시간가동률 ([\d.,]+%)/,'시간가동률 <b>$1</b>')+'<br>':'')+`종합효율 = 가동률 ${capaFmt(a,1).replace(/\.0$/,'')}% × 양품 직행률 ${capaFmt(q,1).replace(/\.0$/,'')}% = <b>${capaFmt(e,1)}%</b> — 효율 반영 C/T · 캐파 계산에 사용`;
   document.querySelectorAll('#capaProcs .capa-eff-in').forEach(x=>x.placeholder='기본 '+capaFmt(a,1).replace(/\.0$/,''));
   document.querySelectorAll('#capaProcs .capa-fpy-in').forEach(x=>x.placeholder='기본 '+capaFmt(q,1).replace(/\.0$/,''));
+  // 공정별로 따로 입력한 가동률 · 직행률은 위 기본값 대신 쓰임 → 칸을 주황 테두리로 표시하고 안내 + 일괄 해제 버튼
+  document.querySelectorAll('#capaProcs .capa-eff-in,#capaProcs .capa-fpy-in').forEach(x=>x.classList.toggle('capa-ovr',x.value!==''));
+  const ov=(capaDraft.procs||[]).filter(p=>String(p.eff??'')!==''||String(p.fpy??'')!=='');
+  if(el&&ov.length) el.innerHTML+=`<div class="capa-ovr-note">공정 ${ov.length}개는 가동률 · 직행률을 따로 입력해서 위 기본값 대신 그 값으로 계산됩니다 (주황 테두리 칸)
+    <button type="button" onclick="capaClearProcRates()">모두 기본값 적용</button></div>`;
+}
+function capaClearProcRates(){
+  (capaDraft.procs||[]).forEach(p=>{p.eff='';p.fpy='';});
+  renderCapaProcs();renderCapaRateNote();renderCapaResult();
+  toast('공정별 가동률 · 직행률을 비웠습니다 — 기본값 적용');
 }
 // 표 효율 칸 : 종합효율 + (가동 × 직행)
 function capaEffHtml(x,small){
@@ -9266,6 +9309,7 @@ function capaSrc(i,v){
 }
 function capaP(i,k,v){
   capaDraft.procs[i][k]=v;
+  if(k==='eff'||k==='fpy') renderCapaRateNote();
   renderCapaResult();
 }
 function capaAdd(){
@@ -9452,7 +9496,7 @@ function renderCapaResult(){
     <table class="capa-tbl"><thead><tr>${['공정','구분','설비','기존 인원','신규 인원','인원 계','C/T(s)','기준 C/T(s)','효율','효율 반영 C/T(s)'].map(t=>`<th rowspan="2">${t}</th>`).join('')}<th colspan="4" class="g0">효율 미적용 (기준 C/T)</th><th colspan="4" class="g1">효율 적용 (효율 반영 C/T)</th>${['UPPH','부하율','필요 설비','판정'].map(t=>`<th rowspan="2">${t}</th>`).join('')}</tr>
     <tr>${['UPH','일 캐파','주 캐파','월 캐파'].map(t=>`<th class="g0">${t}</th>`).join('')}${['UPH','일 캐파','주 캐파','월 캐파'].map(t=>`<th class="g1">${t}</th>`).join('')}</tr></thead>
     <tbody>${r.rows.map(tr).join('')}</tbody>
-    <tfoot><tr><td>라인 (병목 기준)</td><td>신규 ${r.nNew}공정 · 기존 ${r.nOld}공정</td><td>${capaParSum(r)}</td><td>${capaPplTxt(r.pplOld)}</td><td>${capaPplTxt(r.pplNew)}</td><td>${capaPplTxt(r.ppl)}</td><td>${capaFmt(r.bn.ct,1)}</td><td>${capaFmt(r.bn.ctEff,1)}</td><td>${capaFmt(r.bn.e*100,0)}%</td><td>${capaFmt(r.bn.ctReal,1)}</td><td class="raw">${capaFmt(r.lineUph0,1)}</td><td class="raw">${capaFmt(r.lineDay0)}</td><td class="raw">${capaFmt(r.lineWeek0)}</td><td class="raw">${capaFmt(r.lineMonth0)}</td><td>${capaFmt(r.lineUph,1)}</td><td>${capaFmt(r.lineDay)}</td><td>${capaFmt(r.lineWeek)}</td><td>${capaFmt(r.lineMonth)}</td><td>${r.lineUpph!=null?capaFmt(r.lineUpph,2):'—'}</td><td>${r.load!=null?capaFmt(r.load,1)+'%':'—'}</td><td>—</td><td>${st?`<b style="color:${st.c};">${st.t}</b>`:'—'}</td></tr></tfoot>
+    <tfoot><tr><td>라인 (병목 기준)</td><td>신규 ${r.nNew}공정 · 기존 ${r.nOld}공정</td><td>${capaParSum(r)}</td><td>${capaPplTxt(r.pplOld)}</td><td>${capaPplTxt(r.pplNew)}</td><td>${capaPplTxt(r.ppl)}</td><td>${capaFmt(r.bn.ct,1)}</td><td>${capaFmt(r.bn.ctEff,1)}</td><td>${capaEffHtml(r.bn)}</td><td>${capaFmt(r.bn.ctReal,1)}</td><td class="raw">${capaFmt(r.lineUph0,1)}</td><td class="raw">${capaFmt(r.lineDay0)}</td><td class="raw">${capaFmt(r.lineWeek0)}</td><td class="raw">${capaFmt(r.lineMonth0)}</td><td>${capaFmt(r.lineUph,1)}</td><td>${capaFmt(r.lineDay)}</td><td>${capaFmt(r.lineWeek)}</td><td>${capaFmt(r.lineMonth)}</td><td>${r.lineUpph!=null?capaFmt(r.lineUpph,2):'—'}</td><td>${r.load!=null?capaFmt(r.load,1)+'%':'—'}</td><td>—</td><td>${st?`<b style="color:${st.c};">${st.t}</b>`:'—'}</td></tr></tfoot>
     </table></div>`;
 
   h+=`<div class="card"><div class="capa-sub" style="margin-top:0;">산출 기준</div><div class="capa-formula">
@@ -9569,7 +9613,7 @@ function capaCompareRows(list){
     const r=calcCapa(c), st=capaSt(r.load);
     return {i:i+1,name:c.name||'—',line:c.line||'',date:c.date||'',procs:r.rows.length,bn:r.bn.name,
       day:r.lineDay,month:r.lineMonth,year:r.lineYear,uph:r.lineUph,dem:r.dem>0?r.dem:null,
-      load:r.load,st,ppl:r.ppl,upph:r.lineUpph,yb:CAPA_YB[r.ybKey].s};
+      load:r.load,st,ppl:r.ppl,upph:r.lineUpph,yb:CAPA_YB[r.ybKey].s,a:r.A*100,q:r.Q*100,e:r.E*100};
   });
 }
 function _capaMultiName(list,ext){
@@ -9623,10 +9667,10 @@ async function exportCapaMulti(kind){
   xrSheet(wb,{name:'비교 요약',title:'공정 캐파 분석 비교 요약',meta:`총 ${list.length}건 · 작성일 ${xrDay(localToday())} · 분석별 상세는 다음 시트`,
     cols:[{h:'No',w:5,al:'center'},{h:'분석명',w:22},{h:'라인/구분',w:14},{h:'공정',w:6,al:'right',fmt:'#,##0'},{h:'병목 공정',w:16},
       {h:'일 캐파',w:11,al:'right',fmt:'#,##0'},{h:'월 캐파',w:12,al:'right',fmt:'#,##0'},{h:'년 캐파',w:13,al:'right',fmt:'#,##0'},{h:'주·년 기준',w:10,al:'center'},
-      {h:'라인 UPH',w:10,al:'right',fmt:'#,##0.0'},{h:'월 요구',w:11,al:'right',fmt:'#,##0'},{h:'부하율',w:9,al:'right',fmt:'0.0"%"'},{h:'판정',w:8,al:'center'},
+      {h:'가동률',w:8,al:'right',fmt:'0.0"%"'},{h:'직행률',w:8,al:'right',fmt:'0.0"%"'},{h:'종합효율',w:9,al:'right',fmt:'0.0"%"'},{h:'라인 UPH',w:10,al:'right',fmt:'#,##0.0'},{h:'월 요구',w:11,al:'right',fmt:'#,##0'},{h:'부하율',w:9,al:'right',fmt:'0.0"%"'},{h:'판정',w:8,al:'center'},
       {h:'총 인원',w:8,al:'right',fmt:'#,##0.#'},{h:'UPPH',w:8,al:'right',fmt:'#,##0.00'}],
-    rows:cmp.map(x=>({vals:[x.i,x.name,x.line||'—',x.procs,x.bn,Math.round(x.day),Math.round(x.month),Math.round(x.year),x.yb,x.uph,x.dem??'—',x.load??'—',x.st?x.st.t:'—',x.ppl,x.upph??'—'],
-      font:{1:{bold:true},4:{bold:true,color:{argb:'FFB91C1C'}}},tag:x.st?{12:x.st.tag}:{}}))});
+    rows:cmp.map(x=>({vals:[x.i,x.name,x.line||'—',x.procs,x.bn,Math.round(x.day),Math.round(x.month),Math.round(x.year),x.yb,x.a,x.q,x.e,x.uph,x.dem??'—',x.load??'—',x.st?x.st.t:'—',x.ppl,x.upph??'—'],
+      font:{1:{bold:true},4:{bold:true,color:{argb:'FFB91C1C'}},11:{bold:true}},tag:x.st?{15:x.st.tag}:{}}))});
   // 시트 이름 : 31자 · 금지 문자 제외 · 중복 시 번호
   const used=new Set(['비교 요약']);
   list.forEach((c,i)=>{
@@ -9667,7 +9711,7 @@ function capaCsvRows(d){
   const n=(v,dp=0)=>v==null||!isFinite(v)?'':(+v).toFixed(dp);
   // 가로형 레이아웃 : [항목명 행 + 값 행] 블록 단위로 배치 (조건 → 공정별 → 라인 요약)
   const cond=[['분석명',e(d.name)],['라인/구분',e(d.line)],['작성일',e(localToday())],
-    ...(capaTimeMode(d)?(t=>[['조업시간(h/일)',n(t.w,2).replace(/\.?0+$/,'')],['계획 정지(분/일)',t.ps],['정지 손실(분/일)',t.ls]])(capaTimeCalc(d)):[]),
+    ...(capaTimeMode(d)?(t=>[['총 가동시간(h/일)',n(t.w,2).replace(/\.?0+$/,'')],['계획 정지(분/일)',t.ps],['정지 손실(분/일)',t.ls]])(capaTimeCalc(d)):[]),
     ['부하시간(h/일)',n(r.H,2).replace(/\.?0+$/,'')],['가동일수(일/월)',n(r.D,1).replace(/\.0$/,'')],['가동률(%)',n(r.A*100,1).replace(/\.0$/,'')],['양품 직행률(%)',n(r.Q*100,1).replace(/\.0$/,'')],['종합효율(%)',n(r.E*100,1).replace(/\.0$/,'')],
     ['월 요구수량(EA)',r.dem>0?r.dem:''],['연 요구수량(EA)',r.dem>0?Math.round(r.dem*12):''],['주·년 캐파 기준',e(r.ybLabel)],['주 가동일(일)',n(r.weekDays,2).replace(/\.?0+$/,'')],['연 가동일(일)',n(r.yearDays)],['비고',e(d.note)]];
   const rows=[
@@ -9780,7 +9824,7 @@ function capaReportBody(d){
   <table class="ctr"><thead><tr>${['공정','구분','설비','기존 인원','신규 인원','인원 계','C/T(s)','기준 C/T(s)','효율','효율 반영 C/T(s)'].map(t=>`<th rowspan="2">${t}</th>`).join('')}<th colspan="4" style="background:#e2e8f0;">효율 미적용 (기준 C/T)</th><th colspan="4" style="background:#fdf0d8;">효율 적용 (효율 반영 C/T)</th>${['UPPH','부하율','필요 설비','판정'].map(t=>`<th rowspan="2">${t}</th>`).join('')}</tr>
   <tr>${['UPH','일 캐파','주 캐파','월 캐파'].map(t=>`<th style="background:#e2e8f0;">${t}</th>`).join('')}${['UPH','일 캐파','주 캐파','월 캐파'].map(t=>`<th style="background:#fdf0d8;">${t}</th>`).join('')}</tr></thead>
   <tbody>${rowsHtml}
-  <tr style="font-weight:700;background:#f1f5f9;"><td style="white-space:nowrap;">라인 (병목 기준)</td><td class="c">신규 ${r.nNew}공정 · 기존 ${r.nOld}공정</td><td class="c">${capaParSum(r)}</td><td class="c">${pplTxt(r.pplOld)}</td><td class="c">${pplTxt(r.pplNew)}</td><td class="c">${pplTxt(r.ppl)}</td><td class="c">${capaFmt(r.bn.ct,1)}</td><td class="c">${capaFmt(r.bn.ctEff,1)}</td><td class="c">${capaFmt(r.bn.e*100,0)}%</td><td class="c">${capaFmt(r.bn.ctReal,1)}</td><td class="c">${capaFmt(r.lineUph0,1)}</td><td class="c">${capaFmt(r.lineDay0)}</td><td class="c">${capaFmt(r.lineWeek0)}</td><td class="c">${capaFmt(r.lineMonth0)}</td><td class="c">${capaFmt(r.lineUph,1)}</td><td class="c">${capaFmt(r.lineDay)}</td><td class="c">${capaFmt(r.lineWeek)}</td><td class="c">${capaFmt(r.lineMonth)}</td><td class="c">${r.lineUpph!=null?capaFmt(r.lineUpph,2):'—'}</td><td class="c">${r.load!=null?capaFmt(r.load,1)+'%':'—'}</td><td class="c">—</td><td class="c">${stTag(st)}</td></tr>
+  <tr style="font-weight:700;background:#f1f5f9;"><td style="white-space:nowrap;">라인 (병목 기준)</td><td class="c">신규 ${r.nNew}공정 · 기존 ${r.nOld}공정</td><td class="c">${capaParSum(r)}</td><td class="c">${pplTxt(r.pplOld)}</td><td class="c">${pplTxt(r.pplNew)}</td><td class="c">${pplTxt(r.ppl)}</td><td class="c">${capaFmt(r.bn.ct,1)}</td><td class="c">${capaFmt(r.bn.ctEff,1)}</td><td class="c">${capaEffHtml(r.bn,'color:#64748b;font-size:7.5pt;')}</td><td class="c">${capaFmt(r.bn.ctReal,1)}</td><td class="c">${capaFmt(r.lineUph0,1)}</td><td class="c">${capaFmt(r.lineDay0)}</td><td class="c">${capaFmt(r.lineWeek0)}</td><td class="c">${capaFmt(r.lineMonth0)}</td><td class="c">${capaFmt(r.lineUph,1)}</td><td class="c">${capaFmt(r.lineDay)}</td><td class="c">${capaFmt(r.lineWeek)}</td><td class="c">${capaFmt(r.lineMonth)}</td><td class="c">${r.lineUpph!=null?capaFmt(r.lineUpph,2):'—'}</td><td class="c">${r.load!=null?capaFmt(r.load,1)+'%':'—'}</td><td class="c">—</td><td class="c">${stTag(st)}</td></tr>
   </tbody></table></div>
   <div class="nobrk"><h2>5. 산출 기준</h2>
   <div style="font-size:9pt;color:#475569;line-height:1.9;">
@@ -9862,7 +9906,7 @@ function capaXlsxSheet(wb,d,sheetName){
     pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,
       margins:{left:0.4,right:0.4,top:0.5,bottom:0.5,header:0.2,footer:0.2}}
   });
-  const NC=22;                                   // A ~ V
+  const NC=24;                                   // A ~ X
   ws.columns=[{width:30},...Array(NC-1).fill(0).map(()=>({width:12.5}))];
   ws.getColumn(9).width=17;     // 주·년 캐파 기준 / 일 캐파
   const FN='맑은 고딕', NAVY='FF1E293B', HEAD='FFF1F5F9', LINE='FFCBD5E1';
@@ -9908,12 +9952,18 @@ function capaXlsxSheet(wb,d,sheetName){
   section('1. 분석 조건');
   hTable([
     ['분석명',d.name||'—'],['라인 / 구분',d.line||'—'],['작성일',localToday()],
-    ...(capaTimeMode(d)?(t=>[['조업시간\n(h/일)',t.w,'General'],['계획 정지\n(분/일)',t.ps,'#,##0'],['정지 손실\n(분/일)',t.ls,'#,##0']])(capaTimeCalc(d)):[]),
+    ...(capaTimeMode(d)?(t=>[['총 가동시간\n(h/일)',t.w,'General'],['계획 정지\n(분/일)',t.ps,'#,##0'],['정지 손실\n(분/일)',t.ls,'#,##0']])(capaTimeCalc(d)):[]),
     ['부하시간\n(h/일)',r.H,'General'],['가용시간\n(초/일)',r.avail,'#,##0'],['가동일수\n(일/월)',r.D,'General'],
     ['가동률',r.A,'0.0%'],['양품\n직행률',r.Q,'0.0%'],['종합효율\n(가동×직행)',r.E,'0.0%',{bold:true}],['월 요구수량\n(EA)',r.dem>0?r.dem:'—','#,##0'],['연 요구수량\n(EA)',r.dem>0?Math.round(r.dem*12):'—','#,##0'],
     ['주·년 캐파 기준',`${CAPA_YB[r.ybKey].s} · 연 ${capaFmt(r.yearDays)}일`],['주 가동일\n(일)',r.weekDays,'General'],['연 가동일\n(일)',r.yearDays,'#,##0'],
     ['비고',d.note||'']
   ]);
+  if(capaTimeMode(d)){
+    merge(R,1,R,NC);
+    C(R,1).value='가동률 산출 : '+capaTimeTxt(d)+'  ·  종합효율 = 가동률 '+capaFmt(r.A*100,1)+'% × 양품 직행률 '+capaFmt(r.Q*100,1)+'% = '+capaFmt(r.E*100,1)+'%';
+    C(R,1).font=font({size:9,color:{argb:'FF475569'}}); C(R,1).alignment={indent:1,vertical:'middle'};
+    ws.getRow(R).height=20; R++;
+  }
 
   // ── 2. 라인 캐파 요약 ──
   section('2. 라인 캐파 요약');
@@ -9971,12 +10021,12 @@ function capaXlsxSheet(wb,d,sheetName){
 
   // ── 4. 공정별 상세 ──
   section('4. 공정별 캐파 상세');
-  const hd=['공정','구분','설비','기존\n인원','신규\n인원','인원\n계','C/T\n(초)','기준 C/T\n(초)','효율\n(가동×직행)','효율 반영\nC/T (초)','UPH\n(효율 미적용)','일 캐파\n(효율 미적용)','주 캐파\n(효율 미적용)','월 캐파\n(효율 미적용)','UPH\n(효율 적용)','일 캐파\n(효율 적용)','주 캐파\n(효율 적용)','월 캐파\n(효율 적용)','UPPH','부하율','필요 설비','판정'];
+  const hd=['공정','구분','설비','기존\n인원','신규\n인원','인원\n계','C/T\n(초)','기준 C/T\n(초)','가동률','직행률','효율\n(가동×직행)','효율 반영\nC/T (초)','UPH\n(효율 미적용)','일 캐파\n(효율 미적용)','주 캐파\n(효율 미적용)','월 캐파\n(효율 미적용)','UPH\n(효율 적용)','일 캐파\n(효율 적용)','주 캐파\n(효율 적용)','월 캐파\n(효율 적용)','UPPH','부하율','필요 설비','판정'];
   hd.forEach((t,i)=>{const c=C(R,i+1);c.value=t;c.font=font({bold:true,size:9,color:{argb:'FFFFFFFF'}});c.fill=fill(NAVY);
     c.alignment={horizontal:i===0?'left':'center',vertical:'middle',wrapText:true,indent:i===0?1:0};c.border=boxB;
-    if(i>=10&&i<=13) c.fill=fill('FF475569'); else if(i>=14&&i<=17) c.fill=fill('FFA8690F');});
+    if(i>=12&&i<=15) c.fill=fill('FF475569'); else if(i>=16&&i<=19) c.fill=fill('FFA8690F');});
   ws.getRow(R).height=36; R++;
-  const FMT=[null,null,'0','General','General','General','0.0','0.0','0%','0.0','#,##0.0','#,##0','#,##0','#,##0','#,##0.0','#,##0','#,##0','#,##0','#,##0.00','0.0%','0"대"',null];
+  const FMT=[null,null,'0','General','General','General','0.0','0.0','0.0%','0.0%','0.0%','0.0','#,##0.0','#,##0','#,##0','#,##0','#,##0.0','#,##0','#,##0','#,##0','#,##0.00','0.0%','0"대"',null];
   const putRow=(vals,opt={})=>{
     vals.forEach((v,i)=>{
       const c=C(R,i+1); c.value=v; c.border=boxB;
@@ -9988,18 +10038,18 @@ function capaXlsxSheet(wb,d,sheetName){
     ws.getRow(R).height=20; R++;
   };
   r.rows.forEach(x=>{
-    if(!x.valid){putRow([x.name,x.src,x.manual?'수작업':x.par,x.pplOld,x.pplNew,x.ppl,'C/T 미입력','','','','','','','','','','','','','','',''],{font:{color:{argb:'FF94A3B8'}}});return;}
+    if(!x.valid){putRow([x.name,x.src,x.manual?'수작업':x.par,x.pplOld,x.pplNew,x.ppl,'C/T 미입력','','','','','','','','','','','','','','','','',''],{font:{color:{argb:'FF94A3B8'}}});return;}
     const s=capaSt(x.load), isBn=x===r.bn, over=r.takt&&x.ctReal>r.takt;
-    putRow([isBn?x.name+'  [병목]':x.name,x.src,x.manual?'수작업':x.par,x.pplOld,x.pplNew,x.ppl,x.ct,x.ctEff,x.e,x.ctReal,x.uph0,Math.round(x.day0),Math.round(x.day0*r.weekDays),Math.round(x.month0),x.uph,Math.round(x.day),Math.round(x.day*r.weekDays),Math.round(x.month),
+    putRow([isBn?x.name+'  [병목]':x.name,x.src,x.manual?'수작업':x.par,x.pplOld,x.pplNew,x.ppl,x.ct,x.ctEff,x.a,x.q,x.e,x.ctReal,x.uph0,Math.round(x.day0),Math.round(x.day0*r.weekDays),Math.round(x.month0),x.uph,Math.round(x.day),Math.round(x.day*r.weekDays),Math.round(x.month),
       x.upph??'—',x.load!=null?x.load/100:'—',x.needPar??'—',s?s.t:'—'],
       {fill:isBn?'FFFEF2F2':null,cellFont:{0:isBn?{bold:true,color:{argb:'FFB91C1C'}}:{},1:x.src==='신규'?{bold:true,color:{argb:'FFB45309'}}:{},
-        4:x.pplNew?{bold:true,color:{argb:'FFB45309'}}:{},9:over?{bold:true,color:{argb:'FFB91C1C'}}:{},
-        10:{color:{argb:'FF64748B'}},11:{color:{argb:'FF64748B'}},12:{color:{argb:'FF64748B'}},13:{color:{argb:'FF64748B'}},
-        20:x.needPar>x.par?{bold:true,color:{argb:'FFB91C1C'}}:{},21:{bold:true,color:{argb:'FF'+stHex(s)}}}});
+        4:x.pplNew?{bold:true,color:{argb:'FFB45309'}}:{},10:{bold:true},11:over?{bold:true,color:{argb:'FFB91C1C'}}:{},
+        12:{color:{argb:'FF64748B'}},13:{color:{argb:'FF64748B'}},14:{color:{argb:'FF64748B'}},15:{color:{argb:'FF64748B'}},
+        22:x.needPar>x.par?{bold:true,color:{argb:'FFB91C1C'}}:{},23:{bold:true,color:{argb:'FF'+stHex(s)}}}});
   });
-  putRow(['라인 (병목 기준)',`신규 ${r.nNew}공정 · 기존 ${r.nOld}공정`,capaParSum(r),r.pplOld,r.pplNew,r.ppl,b.ct,b.ctEff,b.e,b.ctReal,r.lineUph0,Math.round(r.lineDay0),Math.round(r.lineWeek0),Math.round(r.lineMonth0),r.lineUph,Math.round(r.lineDay),Math.round(r.lineWeek),Math.round(r.lineMonth),
+  putRow(['라인 (병목 기준)',`신규 ${r.nNew}공정 · 기존 ${r.nOld}공정`,capaParSum(r),r.pplOld,r.pplNew,r.ppl,b.ct,b.ctEff,b.a,b.q,b.e,b.ctReal,r.lineUph0,Math.round(r.lineDay0),Math.round(r.lineWeek0),Math.round(r.lineMonth0),r.lineUph,Math.round(r.lineDay),Math.round(r.lineWeek),Math.round(r.lineMonth),
     r.lineUpph??'—',r.load!=null?r.load/100:'—','—',st?st.t:'—'],
-    {fill:HEAD,font:{bold:true},cellFont:{21:{bold:true,color:{argb:'FF'+stHex(st)}}}});
+    {fill:HEAD,font:{bold:true},cellFont:{23:{bold:true,color:{argb:'FF'+stHex(st)}}}});
   range(R-1,1,R-1,NC,x=>x.border={top:{style:'medium',color:{argb:NAVY}},bottom:thin,left:thin,right:thin});
 
   // ── 5. 산출 기준 ──
@@ -10752,6 +10802,8 @@ if (localStorage.getItem('fcm_enabled') === '1') {
 const evDateEl=document.getElementById('evDate');if(evDateEl){evDateEl.value=localToday();evDateEl.dataset.prev=localToday();const evEndEl=document.getElementById('evDateEnd');if(evEndEl)evEndEl.min=localToday();}
 document.getElementById('mStart').value=localNow();
 updateMaintSummary();
+// 글꼴(Pretendard)이 늦게 내려오면 캔버스 그래프를 한 번 더 그림 (처음엔 대체 글꼴로 그려지므로)
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{if(_statsChartMaints){drawMonthlyChart(_statsChartMaints);drawTypeChart(_statsChartMaints);}});
 
 // ── 알림 클릭으로 앱 진입 시 탭 이동 ──
 // 케이스 1: 앱이 닫혀 있었을 때 → URL 파라미터 (?tab=req)
