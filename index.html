@@ -331,6 +331,41 @@ if (_messaging) {
   });
 }
 
+// 예전 Firebase 버전이 남긴 IndexedDB 와 충돌 (VersionError) → 저장소 삭제 후 새로고침하여 자동 재등록
+function _isIdbVersionErr(err) {
+  const m = String((err && (err.message || err.code)) || '');
+  return (err && err.name === 'VersionError') || /requested version.*less than the existing version/i.test(m) || /idb-open|VersionError/i.test(m);
+}
+function _delIdb(name) {
+  return new Promise(res => {
+    try {
+      const r = indexedDB.deleteDatabase(name);
+      r.onsuccess = r.onerror = () => res();
+      r.onblocked = () => setTimeout(res, 1500);
+      setTimeout(res, 4000);
+    } catch (e) { res(); }
+  });
+}
+async function _recoverFcmIdb(setStatus) {
+  if (sessionStorage.getItem('mms_idb_reset') === '1') return false;   // 한 세션에 한 번만 (무한 새로고침 방지)
+  sessionStorage.setItem('mms_idb_reset', '1');
+  if (setStatus) setStatus('알림 저장소 복구 중... (잠시 후 자동 새로고침)', null);
+  let names = ['firebase-messaging-database', 'firebase-installations-database', 'firebase-heartbeat-database', 'fcm_token_details_db', 'fcm_vapid_details_db'];
+  try {
+    if (indexedDB.databases) {
+      const list = await indexedDB.databases();
+      list.forEach(d => { if (d && d.name && /firebase|fcm/i.test(d.name) && !names.includes(d.name)) names.push(d.name); });
+    }
+  } catch (e) {}
+  // Firestore 캐시 DB 는 건드리지 않음 (firestore 포함 이름 제외)
+  names = names.filter(n => !/firestore/i.test(n));
+  await Promise.all(names.map(_delIdb));
+  try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {}
+  sessionStorage.setItem('mms_push_retry', '1');
+  location.reload();
+  return true;
+}
+
 window.enablePushNotifications = async function() {
   const statusEl = document.getElementById('pushStatus');
   const setStatus = (msg, ok) => {
@@ -375,6 +410,7 @@ window.enablePushNotifications = async function() {
   } catch(err) {
     localStorage.removeItem('fcm_push_ok');
     console.error('FCM 등록 오류:', err);
+    if (_isIdbVersionErr(err) && await _recoverFcmIdb(setStatus)) return;
     // FCM 실패해도 로컬 알림은 이미 활성화 상태 — 경고만 표시
     setStatus('알림 활성화됨 (로컬만 · 서버 푸시 오류: ' + (err.message || err.code || '알 수 없음') + ')', null);
   }
@@ -383,6 +419,11 @@ window.enablePushNotifications = async function() {
 // 페이지 로드 시 알림 상태 복원 + FCM 토큰 자동 갱신
 window.addEventListener('load', async () => {
   const statusEl = document.getElementById('pushStatus');
+  if (sessionStorage.getItem('mms_push_retry') === '1') {   // 저장소 복구 후 자동 재등록
+    sessionStorage.removeItem('mms_push_retry');
+    setTimeout(() => window.enablePushNotifications(), 800);
+    return;
+  }
   if (localStorage.getItem('fcm_enabled') !== '1') return;
 
   if (statusEl) {
@@ -408,6 +449,7 @@ window.addEventListener('load', async () => {
   } catch(e) {
     localStorage.removeItem('fcm_push_ok');
     console.error('FCM 토큰 갱신 오류:', e);
+    if (_isIdbVersionErr(e)) { await _recoverFcmIdb(null); return; }
     // 갱신 실패해도 로컬 알림은 이미 시작됨 — 무시
   }
 });
