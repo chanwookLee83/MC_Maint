@@ -68,7 +68,7 @@ self.addEventListener('message', event => {
 });
 
 // ── 캐시 (버전 올림) ──
-const CACHE = 'mms-v202';
+const CACHE = 'mms-v203';
 const ASSETS = [
   './index.html',
   './manifest.json',
