@@ -19,7 +19,7 @@
 <!-- Firebase SDK -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
-import { getFirestore, doc, setDoc, getDoc, runTransaction } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+import { getFirestore, doc, setDoc, getDoc, deleteDoc, runTransaction } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-messaging.js";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-storage.js";
 
@@ -398,11 +398,7 @@ window.enablePushNotifications = async function() {
     const token = await getToken(_messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: swReg });
     if (!token) throw new Error('토큰 발급 실패');
 
-    await setDoc(doc(fdb, 'fcm_tokens', token.slice(0, 100)), {
-      token,
-      ua: navigator.userAgent.slice(0, 150),
-      ts: Date.now()
-    });
+    await _saveFcmToken(token);
     // 서버 푸시 수신 가능 → 정시 알림은 서버 푸시만 사용 (로컬 정시 알림과 이중 알림 방지)
     localStorage.setItem('fcm_push_ok', '1');
 
@@ -415,6 +411,18 @@ window.enablePushNotifications = async function() {
     setStatus('알림 활성화됨 (로컬만 · 서버 푸시 오류: ' + (err.message || err.code || '알 수 없음') + ')', null);
   }
 };
+
+// 토큰 저장 : 토큰이 바뀌면(SDK 주기 갱신 · 저장소 초기화) 예전 토큰 문서 삭제 → 서버가 죽은 토큰으로 보내지 않음
+async function _saveFcmToken(token) {
+  await setDoc(doc(fdb, 'fcm_tokens', token.slice(0, 100)), {
+    token,
+    ua: navigator.userAgent.slice(0, 150),
+    ts: Date.now()
+  });
+  const prev = localStorage.getItem('fcm_token_last');
+  if (prev && prev !== token) deleteDoc(doc(fdb, 'fcm_tokens', prev.slice(0, 100))).catch(() => {});
+  localStorage.setItem('fcm_token_last', token);
+}
 
 // 페이지 로드 시 알림 상태 복원 + FCM 토큰 자동 갱신
 window.addEventListener('load', async () => {
@@ -435,21 +443,23 @@ window.addEventListener('load', async () => {
   setTimeout(() => { if (typeof window.scheduleLocalNotifications === 'function') window.scheduleLocalNotifications(); }, 1000);
 
   // FCM 토큰 갱신 시도 (선택적, 실패해도 로컬 알림은 유지)
-  if (!_messaging || Notification.permission !== 'granted') { localStorage.removeItem('fcm_push_ok'); return; }
+  if (!_messaging || Notification.permission !== 'granted') {
+    localStorage.removeItem('fcm_push_ok');
+    if (statusEl && Notification.permission !== 'granted') { statusEl.textContent = '알림 권한이 꺼져 있습니다 — 브라우저/앱 설정에서 허용 후 [알림 켜기]'; statusEl.style.color = 'var(--red, #e74c3c)'; }
+    return;
+  }
   try {
     const swReg = await navigator.serviceWorker.ready;
     const token = await getToken(_messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: swReg });
     if (!token) { localStorage.removeItem('fcm_push_ok'); return; }
-    await setDoc(doc(fdb, 'fcm_tokens', token.slice(0, 100)), {
-      token,
-      ua: navigator.userAgent.slice(0, 150),
-      ts: Date.now()
-    });
+    await _saveFcmToken(token);
     localStorage.setItem('fcm_push_ok', '1');
+    if (statusEl) { statusEl.textContent = '알림 활성화 (로컬 + 서버 푸시 연결됨)'; statusEl.style.color = 'var(--green)'; }
   } catch(e) {
     localStorage.removeItem('fcm_push_ok');
     console.error('FCM 토큰 갱신 오류:', e);
     if (_isIdbVersionErr(e)) { await _recoverFcmIdb(null); return; }
+    if (statusEl) { statusEl.textContent = '알림 활성화됨 (로컬만 · 서버 푸시 오류: ' + (e.message || e.code || '알 수 없음') + ') — [알림 켜기]를 다시 눌러주세요'; statusEl.style.color = 'var(--orange, #e67e22)'; }
     // 갱신 실패해도 로컬 알림은 이미 시작됨 — 무시
   }
 });
