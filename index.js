@@ -47,7 +47,10 @@ async function sendToAllTokens(title, body, data = {}) {
     return { successCount: 0, failCount: 0 };
   }
 
-  const tokens = tokenSnap.docs.map(d => d.data().token).filter(Boolean);
+  const tokenDocs = tokenSnap.docs.map(d => d.data()).filter(d => d.token);
+  const tokens = tokenDocs.map(d => d.token);
+  const uaOf = {}; tokenDocs.forEach(d => { uaOf[d.token] = d.ua || ''; });
+  const results = [];   // 기기별 결과 (testPush?ping=1 진단용)
   if (!tokens.length) return { successCount: 0, failCount: 0 };
 
   // FCM data 페이로드는 모든 값이 문자열이어야 함
@@ -72,6 +75,7 @@ async function sendToAllTokens(title, body, data = {}) {
     });
 
     res.responses.forEach((r, idx) => {
+      results.push({ token: '…' + chunk[idx].slice(-6), ua: (uaOf[chunk[idx]] || '').slice(0, 80), ok: r.success, error: r.success ? null : (r.error?.code || r.error?.message) });
       if (r.success) {
         successCount++;
       } else {
@@ -97,7 +101,7 @@ async function sendToAllTokens(title, body, data = {}) {
     logger.info(`만료 토큰 ${expiredTokens.length}개 삭제 완료`);
   }
 
-  return { successCount, failCount };
+  return { successCount, failCount, results };
 }
 
 // ── 공통: 설비 상태 체크 후 알림 발송 ─────────────────────────────────────
@@ -206,13 +210,37 @@ Object.entries(SCHEDULE_MAP).forEach(([name, cron]) => {
   );
 });
 
+// DB 에 등록된 미완료 의뢰인지 확인 (앱 저장이 막 끝난 직후라 잠깐 재시도)
+async function findOpenRequest(reqId) {
+  if (!reqId) return null;
+  for (let i = 0; i < 4; i++) {
+    const snap = await db.doc('mms/maindb').get();
+    const raw  = snap.exists ? snap.data().db : null;
+    const appDb = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : null;
+    const r = (appDb?.reqs || []).find(x => Number(x && x.id) === reqId);
+    if (r) return r.done ? null : r;
+    await new Promise(ok => setTimeout(ok, 1500));
+  }
+  return null;
+}
+
 // ── 정비 의뢰 푸시 발송 (앱에서 의뢰 등록 시 호출) ─────────────────────────
 // index.html 의 MAINT_REQ_FUNC_URL 이 호출하는 엔드포인트.
 exports.sendMaintenanceRequest = onRequest(
   { region: REGION, cors: true },
   async (req, res) => {
     try {
+      // 공개 주소라 브라우저로 열기 · 링크 미리보기 · 봇 접속만으로도 '의뢰 접수' 푸시가 나가던 문제 차단 :
+      // POST + 필수 값 + 실제 DB 에 등록된(미완료) 의뢰일 때만 발송
+      if (req.method !== 'POST') { res.status(405).json({ ok: false, error: 'POST only' }); return; }
       const { eqName, reqDate, reqTime, content, requester, reqId } = req.body || {};
+      if (!eqName || !content || !reqId) { res.status(400).json({ ok: false, error: 'missing fields' }); return; }
+      const found = await findOpenRequest(Number(reqId));
+      if (!found) {
+        logger.warn(`정비의뢰 발송 거부 - DB 에 없는 의뢰 id ${reqId}`);
+        res.status(404).json({ ok: false, error: 'request not found' });
+        return;
+      }
 
       const title = '🛠️ 정비 의뢰 접수';
       const who   = requester ? ` · ${requester}` : '';
@@ -279,6 +307,11 @@ exports.remindOpenRequests = onSchedule(
 exports.testPush = onRequest(
   { region: REGION },
   async (req, res) => {
+    if (req.query.ping) {   // 진단 : 모든 토큰에 테스트 알림 + 기기별 성공/실패 반환
+      try { res.json({ ok: true, ...(await sendToAllTokens('🔔 테스트 알림', '서버 푸시 수신 확인용입니다', { tag: 'mms-test' })) }); }
+      catch (e) { logger.error('testPush ping 오류', e); res.status(500).json({ ok: false, error: e.message }); }
+      return;
+    }
     if (req.query.remind) {
       try { res.json({ ok: true, ...(await remindOpenRequests()) }); }
       catch (e) { logger.error('testPush remind 오류', e); res.status(500).json({ ok: false, error: e.message }); }
