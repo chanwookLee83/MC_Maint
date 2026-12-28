@@ -1140,7 +1140,7 @@ body.light{--cp-day:#3747ac;--cp-week:#0f8578;--cp-month:#a8690f;--cp-year:#b833
 .capa-tbl td.raw{color:var(--muted2);}
 .capa-plan-msg{margin-top:10px;font-size:12.5px;line-height:1.65;color:var(--muted2);border-top:1px dashed var(--border2);padding-top:9px;}
 .capa-plan-msg b{font-family:var(--mono);}
-/* 병목 공정 C/T 구분 */
+/* Bottleneck 공정 C/T 구분 */
 .capa-kpi.capa-bn{grid-column:span 2;border-color:color-mix(in srgb,var(--red) 45%,transparent);}
 .capa-kpi.capa-bn .v{color:var(--red);}
 .capa-ct2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;}
@@ -3243,6 +3243,8 @@ function save(){
 // ── 탭 ──
 let _gotoTabFromPop=false;
 function gotoTab(n){
+  // 탭 이동 시 알림 패널 닫기
+  document.getElementById('alarmPanel')?.classList.remove('open');
   ['eq','maint','parts','calib','stats','insp','annual','bom','event','capa','conv','cyl','share','req'].forEach(t=>{
     document.getElementById('page-'+t).classList.toggle('active',t===n);
     document.getElementById('tab-'+t).classList.toggle('active',t===n);
@@ -9301,7 +9303,7 @@ function capaSt(load){
   if(load==null||!isFinite(load)) return null;
   return load>100?{t:'부족',c:'var(--red)',tag:'r'}:load>=85?{t:'주의',c:'var(--amber)',tag:'a'}:{t:'여유',c:'var(--green)',tag:'g'};
 }
-// 캐파 계산 : 효율 반영 C/T = C/T ÷ 설비수 ÷ 효율 · 일 캐파 = 가동시간(초) ÷ 효율 반영 C/T · 라인 캐파 = 병목 공정 기준
+// 캐파 계산 : 효율 반영 C/T = C/T ÷ 설비수 ÷ 효율 · 일 캐파 = 가동시간(초) ÷ 효율 반영 C/T · 라인 캐파 = Bottleneck 공정 기준
 function calcCapa(d){
   const H=capaNum(d.hours)||0, D=capaNum(d.days)||0;
   const RT=capaRates(d), A=RT.a/100, Q=RT.q/100, E=RT.e/100, dem=capaNum(d.demand);
@@ -9420,7 +9422,7 @@ function capaVerdictText(r){
      +`<br>→ C/T 단축, 설비 증설, 가동시간·가동일수 확대 중 개선안을 검토하세요.`;
   } else if(r.load>=85){
     h=`월 요구 <b>${capaFmt(r.dem)}</b> EA 대응 가능, 여유 <b>${capaFmt(r.gap)}</b> EA (부하율 <b style="color:${st.c};">${capaFmt(r.load,1)}%</b>).<br>`
-     +`부하율 85% 이상 — 설비 고장·불량·물량 변동 시 대응 여유가 부족합니다. 병목 <b>${projEsc(r.bn.name)}</b> 공정을 우선 관리하세요.`;
+     +`부하율 85% 이상 — 설비 고장·불량·물량 변동 시 대응 여유가 부족합니다. Bottleneck <b>${projEsc(r.bn.name)}</b> 공정을 우선 관리하세요.`;
   } else {
     h=`월 요구 <b>${capaFmt(r.dem)}</b> EA 대비 <b style="color:var(--green);">${capaFmt(r.gap)} EA 여유</b> (부하율 ${capaFmt(r.load,1)}%). 현재 조건으로 충분히 대응 가능합니다.`;
   }
@@ -9440,7 +9442,7 @@ function capaPeriods(r){
 }
 function capaPeriodPanel(r){
   return `<div class="capa-period">
-    <div class="capa-period-hd">기간별 라인 캐파<span>큰 숫자 = 효율 적용 · 병목 [${projEsc(r.bn.name)}] 기준${r.bn0!==r.bn?` (효율 미적용 병목 [${projEsc(r.bn0.name)}])`:''}</span></div>
+    <div class="capa-period-hd">기간별 라인 캐파<span>큰 숫자 = 효율 적용 · Bottleneck [${projEsc(r.bn.name)}] 기준${r.bn0!==r.bn?` (효율 미적용 Bottleneck [${projEsc(r.bn0.name)}])`:''}</span></div>
     <div class="capa-period-grid">${capaPeriods(r).map(p=>{
       const load=p.dem?p.dem/p.v*100:null, gap=p.dem?p.v-p.dem:null;
       return `<div class="cp ${p.k}">
@@ -9454,7 +9456,7 @@ function capaPeriodPanel(r){
     </div>
   </div>`;
 }
-// 요구수량 대비 필요 가동 계획 — 병목 효율 반영 C/T 기준 필요 작업시간 산출
+// 요구수량 대비 필요 가동 계획 — Bottleneck 효율 반영 C/T 기준 필요 작업시간 산출
 function capaHM(h){
   const m=Math.round(h*60);
   const hh=Math.floor(m/60), mm=m%60;
@@ -9505,14 +9507,14 @@ function capaPlanPanel(r){
     ? `월 요구 ${capaFmt(r.dem)} EA 생산에 일 ${t1(p.H)}시간 기준 <b style="color:var(--red);">${capaDH(m.days,p.H)}</b> 필요 — 현재 월 ${t1(m.avail)}일로는 <b style="color:var(--red);">${capaDH(-m.spare,p.H)}</b> 부족합니다.`
     : `월 요구 ${capaFmt(r.dem)} EA는 일 ${t1(p.H)}시간 기준 <b style="color:var(--green);">${capaDH(m.days,p.H)}</b> 가동이면 생산 가능 — 월 ${t1(m.avail)}일 중 <b style="color:var(--green);">${capaDH(m.spare,p.H)}</b> 여유 (휴무 · 타 모델 투입 · 보전 계획에 활용).`;
   return `<div class="capa-period">
-    <div class="capa-period-hd">요구수량 대비 필요 가동<span>병목 [${projEsc(r.bn.name)}] 효율 반영 C/T ${capaFmt(p.ct,1)}초 · 일 ${t1(p.H)}h 기준</span></div>
+    <div class="capa-period-hd">요구수량 대비 필요 가동<span>Bottleneck [${projEsc(r.bn.name)}] 효율 반영 C/T ${capaFmt(p.ct,1)}초 · 일 ${t1(p.H)}h 기준</span></div>
     <div class="capa-period-grid">${dCard}${cards}</div>
     <div class="capa-plan-msg">${msg}</div>
   </div>`;
 }
 function capaBnBlock(r){
   const b=r.bn;
-  return `<div class="capa-kpi capa-bn"><div class="l">병목 공정</div><div class="v">${projEsc(b.name)}</div>
+  return `<div class="capa-kpi capa-bn"><div class="l">Bottleneck 공정</div><div class="v">${projEsc(b.name)}</div>
     <div class="capa-ct2">
       <div><span>기준 C/T</span><b>${capaFmt(b.ctEff,1)}<small>초</small></b><em>${b.manual?`C/T ${capaFmt(b.ct,1)}초 (수작업)`:`C/T ${capaFmt(b.ct,1)}초 ÷ 설비 ${b.par}대`}</em></div>
       <div class="eff"><span>효율 반영 C/T</span><b>${capaFmt(b.ctReal,1)}<small>초</small></b><em>기준 C/T ÷ 효율 ${capaFmt(b.e*100,1)}% (가동 ${capaFmt(b.a*100,1).replace(/\.0$/,'')} × 직행 ${capaFmt(b.q*100,1).replace(/\.0$/,'')})</em></div>
@@ -9550,7 +9552,7 @@ function renderCapaResult(){
       ${v.map(x=>`<div class="capa-bar-w"><div class="capa-bar-v">${capaFmt(x.ctReal,1)}</div><div class="capa-bar${x===r.bn?' bn':(r.takt&&x.ctReal>r.takt?' over':'')}" style="height:${(x.ctReal/max*85).toFixed(2)}%;"></div></div>`).join('')}
     </div>
     <div class="capa-xl">${v.map(x=>`<div title="${projEsc(x.name)}">${projEsc(x.name)}</div>`).join('')}</div>
-    <div class="capa-legend"><span><i style="background:#5a68c0;"></i>공정</span><span><i style="background:var(--red);"></i>병목</span>${r.takt?'<span><i style="background:#ef444499;"></i>Takt 초과</span><span><i style="border-top:2px dashed var(--amber);height:0;width:14px;border-radius:0;"></i>Takt Time</span>':''}</div>
+    <div class="capa-legend"><span><i style="background:#5a68c0;"></i>공정</span><span><i style="background:var(--red);"></i>Bottleneck</span>${r.takt?'<span><i style="background:#ef444499;"></i>Takt 초과</span><span><i style="border-top:2px dashed var(--amber);height:0;width:14px;border-radius:0;"></i>Takt Time</span>':''}</div>
   </div>`;
 
   // 공정별 상세 표
@@ -9560,7 +9562,7 @@ function renderCapaResult(){
     if(!x.valid) return `<tr><td>${projEsc(x.name)}</td><td>${srcB}</td><td>${capaParTxt(x)}</td>${pplTd}<td colspan="16" style="text-align:left;color:var(--muted);">C/T 미입력</td></tr>`;
     const s=capaSt(x.load);
     return `<tr${x===r.bn?' class="bn"':''}>
-      <td>${projEsc(x.name)}${x===r.bn?' <span class="badge badge-red" style="font-size:9px;padding:1px 5px;">병목</span>':''}</td>
+      <td>${projEsc(x.name)}${x===r.bn?' <span class="badge badge-red" style="font-size:9px;padding:1px 5px;">Bottleneck</span>':''}</td>
       <td>${srcB}</td><td>${capaParTxt(x)}</td>${pplTd}<td>${capaFmt(x.ct,1)}</td><td>${capaFmt(x.ctEff,1)}</td><td>${capaEffHtml(x)}</td>
       <td${r.takt&&x.ctReal>r.takt?' style="color:var(--red);font-weight:700;"':''}>${capaFmt(x.ctReal,1)}</td>
       <td class="raw">${capaFmt(x.uph0,1)}</td><td class="raw">${capaFmt(x.day0)}</td><td class="raw">${capaFmt(x.day0*r.weekDays)}</td><td class="raw">${capaFmt(x.month0)}</td>
@@ -9574,7 +9576,7 @@ function renderCapaResult(){
     <table class="capa-tbl"><thead><tr>${['공정','구분','설비','기존 인원','신규 인원','인원 계','C/T(s)','기준 C/T(s)','효율','효율 반영 C/T(s)'].map(t=>`<th rowspan="2">${t}</th>`).join('')}<th colspan="4" class="g0">효율 미적용 (기준 C/T)</th><th colspan="4" class="g1">효율 적용 (효율 반영 C/T)</th>${['UPPH','부하율','필요 설비','판정'].map(t=>`<th rowspan="2">${t}</th>`).join('')}</tr>
     <tr>${['UPH','일 캐파','주 캐파','월 캐파'].map(t=>`<th class="g0">${t}</th>`).join('')}${['UPH','일 캐파','주 캐파','월 캐파'].map(t=>`<th class="g1">${t}</th>`).join('')}</tr></thead>
     <tbody>${r.rows.map(tr).join('')}</tbody>
-    <tfoot><tr><td>라인 (병목 기준)</td><td>신규 ${r.nNew}공정 · 기존 ${r.nOld}공정</td><td>${capaParSum(r)}</td><td>${capaPplTxt(r.pplOld)}</td><td>${capaPplTxt(r.pplNew)}</td><td>${capaPplTxt(r.ppl)}</td><td>${capaFmt(r.bn.ct,1)}</td><td>${capaFmt(r.bn.ctEff,1)}</td><td>${capaEffHtml(r.bn)}</td><td>${capaFmt(r.bn.ctReal,1)}</td><td class="raw">${capaFmt(r.lineUph0,1)}</td><td class="raw">${capaFmt(r.lineDay0)}</td><td class="raw">${capaFmt(r.lineWeek0)}</td><td class="raw">${capaFmt(r.lineMonth0)}</td><td>${capaFmt(r.lineUph,1)}</td><td>${capaFmt(r.lineDay)}</td><td>${capaFmt(r.lineWeek)}</td><td>${capaFmt(r.lineMonth)}</td><td>${r.lineUpph!=null?capaFmt(r.lineUpph,2):'—'}</td><td>${r.load!=null?capaFmt(r.load,1)+'%':'—'}</td><td>—</td><td>${st?`<b style="color:${st.c};">${st.t}</b>`:'—'}</td></tr></tfoot>
+    <tfoot><tr><td>라인 (Bottleneck 기준)</td><td>신규 ${r.nNew}공정 · 기존 ${r.nOld}공정</td><td>${capaParSum(r)}</td><td>${capaPplTxt(r.pplOld)}</td><td>${capaPplTxt(r.pplNew)}</td><td>${capaPplTxt(r.ppl)}</td><td>${capaFmt(r.bn.ct,1)}</td><td>${capaFmt(r.bn.ctEff,1)}</td><td>${capaEffHtml(r.bn)}</td><td>${capaFmt(r.bn.ctReal,1)}</td><td class="raw">${capaFmt(r.lineUph0,1)}</td><td class="raw">${capaFmt(r.lineDay0)}</td><td class="raw">${capaFmt(r.lineWeek0)}</td><td class="raw">${capaFmt(r.lineMonth0)}</td><td>${capaFmt(r.lineUph,1)}</td><td>${capaFmt(r.lineDay)}</td><td>${capaFmt(r.lineWeek)}</td><td>${capaFmt(r.lineMonth)}</td><td>${r.lineUpph!=null?capaFmt(r.lineUpph,2):'—'}</td><td>${r.load!=null?capaFmt(r.load,1)+'%':'—'}</td><td>—</td><td>${st?`<b style="color:${st.c};">${st.t}</b>`:'—'}</td></tr></tfoot>
     </table></div>`;
 
   h+=`<div class="card"><div class="capa-sub" style="margin-top:0;">산출 기준</div><div class="capa-formula">
@@ -9583,7 +9585,7 @@ function renderCapaResult(){
     · 기준 C/T = C/T ÷ 설비수 &nbsp;·&nbsp; 효율 반영 C/T = 기준 C/T ÷ 효율 &nbsp;·&nbsp; UPH = 3,600 ÷ 효율 반영 C/T<br>
     · 효율 미적용 캐파 = 가용시간 ÷ 기준 C/T (이론치) &nbsp;·&nbsp; 효율 적용 캐파 = 가용시간 ÷ 효율 반영 C/T (계획 · 부하율 · 판정 기준)<br>
     · 일 캐파 = 가용시간 ÷ 효율 반영 C/T &nbsp;·&nbsp; 월 캐파 = 일 캐파 × 가동일수 &nbsp;·&nbsp; 주 · 년 캐파 = 일 캐파 × 주 · 연 가동일 (기준: <b>${projEsc(r.ybLabel)}</b>, 주 ${capaFmt(r.weekDays,1).replace(/\.0$/,'')}일 · 연 ${capaFmt(r.yearDays)}일)<br>
-    · 라인 캐파 = 공정 중 최소 캐파(병목 공정) &nbsp;·&nbsp; 총 인원 = 기존 + 신규 &nbsp;·&nbsp; UPPH = UPH ÷ 총 인원<br>
+    · 라인 캐파 = 공정 중 최소 캐파(Bottleneck 공정) &nbsp;·&nbsp; 총 인원 = 기존 + 신규 &nbsp;·&nbsp; UPPH = UPH ÷ 총 인원<br>
     · Takt Time = 가용시간 ÷ (월 요구수량 ÷ 가동일수) &nbsp;·&nbsp; 부하율 = 요구수량 ÷ 캐파<br>
     · 필요 설비 = ⌈C/T ÷ (Takt × 효율)⌉ &nbsp;·&nbsp; 판정: 부하율 85% 미만 여유 / 85~100% 주의 / 100% 초과 부족
   </div></div>`;
@@ -9616,9 +9618,9 @@ function renderCapaList(){
       <label class="capa-chk" onclick="event.stopPropagation()"><input type="checkbox"${capaSel.has(c.id)?' checked':''}${r.valid?'':' disabled title="C/T 미입력 — 내보낼 수 없음"'} onchange="capaToggleSel(${c.id},this.checked)"></label>
       <div style="flex:1;min-width:0;">
         <div class="capa-saved-n">${projEsc(c.name)}${c.line?`<span>${projEsc(c.line)}</span>`:''}</div>
-        <div class="capa-saved-m">${dw(c.date)} · 공정 ${(c.procs||[]).length}개 · 월 ${r.valid?capaFmt(r.lineMonth):'—'} EA${r.valid?' · 병목 '+projEsc(r.bn.name):''}</div>
+        <div class="capa-saved-m">${dw(c.date)} · 공정 ${(c.procs||[]).length}개 · 월 ${r.valid?capaFmt(r.lineMonth):'—'} EA${r.valid?' · Bottleneck '+projEsc(r.bn.name):''}</div>
       </div>
-      ${st?`<span class="badge badge-${st.tag==='r'?'red':st.tag==='a'?'amber':'green'}" style="flex-shrink:0;">${st.t} ${capaFmt(r.load,0)}%</span>`:''}
+      ${st?`<span class="badge badge-${st.tag==='r'?'red':st.tag==='a'?'amber':'green'}" style="flex-shrink:0;">${(()=>{const L=Math.round(r.load),g=100-L;return `부하 ${L}% · `+(g<0?`부족 ${-g}%`:st.tag==='g'?`여유 ${g}%`:`${st.t} · 여유 ${g}%`);})()}</span>`:''}
       <button class="btn-sm bsm-b" style="flex-shrink:0;" onclick="event.stopPropagation();copyCapa(${c.id})">복제</button>
       <button class="btn-sm bsm-r" style="flex-shrink:0;" onclick="event.stopPropagation();deleteCapa(${c.id})">삭제</button>
     </div>`;
@@ -9706,7 +9708,7 @@ async function exportCapaMulti(kind){
     const e=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
     const n=(v,dp=0)=>v==null||!isFinite(v)?'':(+v).toFixed(dp);
     const out=[[e('공정 캐파 분석 비교 요약'),e('작성일 '+localToday()),e('총 '+list.length+'건')],
-      ['No','분석명','라인/구분','작성일','공정수','병목 공정','일 캐파(EA)','월 캐파(EA)','년 캐파(EA)','주·년 기준','라인 UPH','월 요구(EA)','부하율(%)','판정','총 인원(명)','UPPH'].map(e)];
+      ['No','분석명','라인/구분','작성일','공정수','Bottleneck 공정','일 캐파(EA)','월 캐파(EA)','년 캐파(EA)','주·년 기준','라인 UPH','월 요구(EA)','부하율(%)','판정','총 인원(명)','UPPH'].map(e)];
     cmp.forEach(x=>out.push([x.i,e(x.name),e(x.line),e(x.date),x.procs,e(x.bn),n(x.day),n(x.month),n(x.year),e(x.yb),n(x.uph,1),x.dem??'',n(x.load,1),e(x.st?x.st.t:''),x.ppl,n(x.upph,2)]));
     // CSV 는 시트가 없어 분석별 블록을 빈 줄로 나눠 이어 붙임
     list.forEach((c,i)=>{
@@ -9721,7 +9723,7 @@ async function exportCapaMulti(kind){
     const esc=_rptEsc;
     const stTag=s=>s?`<span class="tag ${s.tag}">${s.t}</span>`:'—';
     const sumTbl=`<h2>비교 요약</h2>
-    <table><thead><tr><th>No</th><th>분석명</th><th>라인</th><th>공정</th><th>병목 공정</th><th>일 캐파</th><th>월 캐파</th><th>년 캐파</th><th>라인 UPH</th><th>월 요구</th><th>부하율</th><th>판정</th><th>총 인원</th><th>UPPH</th></tr></thead><tbody>
+    <table><thead><tr><th>No</th><th>분석명</th><th>라인</th><th>공정</th><th>Bottleneck 공정</th><th>일 캐파</th><th>월 캐파</th><th>년 캐파</th><th>라인 UPH</th><th>월 요구</th><th>부하율</th><th>판정</th><th>총 인원</th><th>UPPH</th></tr></thead><tbody>
     ${cmp.map(x=>`<tr${x.st&&x.st.tag==='r'?' class="danger"':''}><td class="c">${x.i}</td><td style="font-weight:700;"><a href="#capa${x.i}" style="color:inherit;">${esc(x.name)}</a></td><td>${esc(x.line)||'—'}</td>
       <td class="c">${x.procs}</td><td>${esc(x.bn)}</td><td class="num">${capaFmt(x.day)}</td><td class="num">${capaFmt(x.month)}</td><td class="num">${capaFmt(x.year)}</td>
       <td class="num">${capaFmt(x.uph,1)}</td><td class="num">${x.dem!=null?capaFmt(x.dem):'—'}</td><td class="num">${x.load!=null?capaFmt(x.load,1)+'%':'—'}</td>
@@ -9743,7 +9745,7 @@ async function exportCapaMulti(kind){
   if(!await xrLoad()) return;
   const wb=xrBook();
   xrSheet(wb,{name:'비교 요약',title:'공정 캐파 분석 비교 요약',meta:`총 ${list.length}건 · 작성일 ${xrDay(localToday())} · 분석별 상세는 다음 시트`,
-    cols:[{h:'No',w:5,al:'center'},{h:'분석명',w:22},{h:'라인/구분',w:14},{h:'공정',w:6,al:'right',fmt:'#,##0'},{h:'병목 공정',w:16},
+    cols:[{h:'No',w:5,al:'center'},{h:'분석명',w:22},{h:'라인/구분',w:14},{h:'공정',w:6,al:'right',fmt:'#,##0'},{h:'Bottleneck 공정',w:16},
       {h:'일 캐파',w:11,al:'right',fmt:'#,##0'},{h:'월 캐파',w:12,al:'right',fmt:'#,##0'},{h:'년 캐파',w:13,al:'right',fmt:'#,##0'},{h:'주·년 기준',w:10,al:'center'},
       {h:'가동률',w:8,al:'right',fmt:'0.0"%"'},{h:'직행률',w:8,al:'right',fmt:'0.0"%"'},{h:'종합효율',w:9,al:'right',fmt:'0.0"%"'},{h:'라인 UPH',w:10,al:'right',fmt:'#,##0.0'},{h:'월 요구',w:11,al:'right',fmt:'#,##0'},{h:'부하율',w:9,al:'right',fmt:'0.0"%"'},{h:'판정',w:8,al:'center'},
       {h:'총 인원',w:8,al:'right',fmt:'#,##0.#'},{h:'UPPH',w:8,al:'right',fmt:'#,##0.00'}],
@@ -9795,17 +9797,17 @@ function capaCsvRows(d){
   const rows=[
     [e('공정 캐파 분석'),...cond.map(c=>e(c[0]))],
     ['',...cond.map(c=>c[1])],
-    ['공정','구분','설비수','기존 인원(명)','신규 인원(명)','총 인원(명)','C/T(초)','기준 C/T(초)','가동률(%)','직행률(%)','효율(%)','효율 반영 C/T(초)','UPH(효율 미적용)','일 캐파(효율 미적용,EA)','주 캐파(효율 미적용,EA)','월 캐파(효율 미적용,EA)','UPH(효율 적용)','일 캐파(효율 적용,EA)','주 캐파(효율 적용,EA)','월 캐파(효율 적용,EA)','UPPH','부하율(%)','필요 설비(대)','판정','병목'].map(e)
+    ['공정','구분','설비수','기존 인원(명)','신규 인원(명)','총 인원(명)','C/T(초)','기준 C/T(초)','가동률(%)','직행률(%)','효율(%)','효율 반영 C/T(초)','UPH(효율 미적용)','일 캐파(효율 미적용,EA)','주 캐파(효율 미적용,EA)','월 캐파(효율 미적용,EA)','UPH(효율 적용)','일 캐파(효율 적용,EA)','주 캐파(효율 적용,EA)','월 캐파(효율 적용,EA)','UPPH','부하율(%)','필요 설비(대)','판정','Bottleneck'].map(e)
   ];
   r.rows.forEach(x=>{
     if(!x.valid){rows.push([e(x.name),e(x.src),x.manual?e('수작업'):x.par,x.pplOld,x.pplNew,x.ppl,'','','','','','','','','','','','','','','','','',e('C/T 미입력'),'']);return;}
     const s=capaSt(x.load);
-    rows.push([e(x.name),e(x.src),x.manual?e('수작업'):x.par,x.pplOld,x.pplNew,x.ppl,n(x.ct,2),n(x.ctEff,2),n(x.a*100,1),n(x.q*100,1),n(x.e*100,1),n(x.ctReal,2),n(x.uph0,1),n(x.day0),n(x.day0*r.weekDays),n(x.month0),n(x.uph,1),n(x.day),n(x.day*r.weekDays),n(x.month),n(x.upph,2),n(x.load,1),x.needPar??'',e(s?s.t:''),e(x===r.bn?'병목':'')]);
+    rows.push([e(x.name),e(x.src),x.manual?e('수작업'):x.par,x.pplOld,x.pplNew,x.ppl,n(x.ct,2),n(x.ctEff,2),n(x.a*100,1),n(x.q*100,1),n(x.e*100,1),n(x.ctReal,2),n(x.uph0,1),n(x.day0),n(x.day0*r.weekDays),n(x.month0),n(x.uph,1),n(x.day),n(x.day*r.weekDays),n(x.month),n(x.upph,2),n(x.load,1),x.needPar??'',e(s?s.t:''),e(x===r.bn?'Bottleneck':'')]);
   });
   const sum=[['라인 일 캐파(효율 적용,EA)',n(r.lineDay)],['라인 주 캐파(효율 적용,EA)',n(r.lineWeek)],['라인 월 캐파(효율 적용,EA)',n(r.lineMonth)],['라인 년 캐파(효율 적용,EA)',n(r.lineYear)],
    ['라인 UPH(효율 적용)',n(r.lineUph,1)],
    ['라인 일 캐파(효율 미적용,EA)',n(r.lineDay0)],['라인 주 캐파(효율 미적용,EA)',n(r.lineWeek0)],['라인 월 캐파(효율 미적용,EA)',n(r.lineMonth0)],['라인 년 캐파(효율 미적용,EA)',n(r.lineYear0)],
-   ['라인 UPH(효율 미적용)',n(r.lineUph0,1)],['효율 미적용 병목 공정',e(r.bn0.name)],['병목 공정',e(r.bn.name)],['병목 기준 C/T(초, C/T÷설비)',n(r.bn.ctEff,2)],['병목 효율(%)',n(r.bn.e*100,1)],['병목 효율 반영 C/T(초)',n(r.bn.ctReal,2)],['Takt Time(초)',n(r.takt,2)],
+   ['라인 UPH(효율 미적용)',n(r.lineUph0,1)],['효율 미적용 Bottleneck 공정',e(r.bn0.name)],['Bottleneck 공정',e(r.bn.name)],['Bottleneck 기준 C/T(초, C/T÷설비)',n(r.bn.ctEff,2)],['Bottleneck 효율(%)',n(r.bn.e*100,1)],['Bottleneck 효율 반영 C/T(초)',n(r.bn.ctReal,2)],['Takt Time(초)',n(r.takt,2)],
    ['부하율(%)',n(r.load,1)],['여유(+)/부족(-) EA',n(r.gap)],['판정',e(st?st.t:'')],
    ['라인 밸런스(%)',n(r.balance,1)],['총 인원(명)',r.ppl],['기존 인원(명)',r.pplOld],['신규 인원(명)',r.pplNew],['신규 공정(개)',r.nNew],['기존 공정(개)',r.nOld],['UPPH',n(r.lineUpph,2)]];
   rows.push([e('라인 요약'),...sum.map(c=>e(c[0]))]);
@@ -9841,7 +9843,7 @@ function capaReportBody(d){
     if(!x.valid) return `<tr><td style="white-space:nowrap;">${esc(x.name)}</td><td class="c">${srcT}</td><td class="c">${capaParTxt(x)}</td>${pplTd}<td colspan="16" style="color:#94a3b8;">C/T 미입력</td></tr>`;
     const s=capaSt(x.load);
     return `<tr class="${x===r.bn?'danger':''}">
-      <td style="white-space:nowrap;">${esc(x.name)}${x===r.bn?' <span class="tag r">병목</span>':''}</td>
+      <td style="white-space:nowrap;">${esc(x.name)}${x===r.bn?' <span class="tag r">Bottleneck</span>':''}</td>
       <td class="c">${srcT}</td><td class="c">${capaParTxt(x)}</td>${pplTd}<td class="c">${capaFmt(x.ct,1)}</td><td class="c">${capaFmt(x.ctEff,1)}</td><td class="c">${capaEffHtml(x,'color:#64748b;font-size:7.5pt;')}</td>
       <td class="c"${r.takt&&x.ctReal>r.takt?' style="color:#b91c1c;font-weight:700;"':''}>${capaFmt(x.ctReal,1)}</td>
       <td class="c" style="color:#64748b;">${capaFmt(x.uph0,1)}</td><td class="c" style="color:#64748b;">${capaFmt(x.day0)}</td><td class="c" style="color:#64748b;">${capaFmt(x.day0*r.weekDays)}</td><td class="c" style="color:#64748b;">${capaFmt(x.month0)}</td>
@@ -9861,7 +9863,7 @@ function capaReportBody(d){
       <div style="font-size:8pt;color:#475569;margin-top:3px;">요구 ${capaFmt(p.dem)} · <b style="color:${gap<0?'#b91c1c':'#15803d'};">${gap<0?'−':'+'}${capaFmt(Math.abs(gap))}</b></div>`:''}
     </div>`;}).join('')}</div>`;
   const bnHtml=`<table style="margin-bottom:10px;"><tbody><tr>
-    <th style="width:16%;">병목 공정</th><td style="font-weight:700;color:#b91c1c;">${esc(r.bn.name)}</td>
+    <th style="width:16%;">Bottleneck 공정</th><td style="font-weight:700;color:#b91c1c;">${esc(r.bn.name)}</td>
     <th style="width:16%;">기준 C/T</th><td><b>${capaFmt(r.bn.ctEff,1)}초</b> <span style="color:#64748b;">(${r.bn.manual?`C/T ${capaFmt(r.bn.ct,1)}초, 수작업`:`C/T ${capaFmt(r.bn.ct,1)}초 ÷ 설비 ${r.bn.par}대`})</span></td>
     <th style="width:16%;">효율 반영 C/T</th><td><b style="color:#b91c1c;">${capaFmt(r.bn.ctReal,1)}초</b> <span style="color:#64748b;">(÷ 효율 ${capaFmt(r.bn.e*100,1)}% = 가동 ${capaFmt(r.bn.a*100,1).replace(/\.0$/,'')} × 직행 ${capaFmt(r.bn.q*100,1).replace(/\.0$/,'')})</span></td>
   </tr></tbody></table>`;
@@ -9902,14 +9904,14 @@ function capaReportBody(d){
   <table class="ctr"><thead><tr>${['공정','구분','설비','기존 인원','신규 인원','인원 계','C/T(s)','기준 C/T(s)','효율','효율 반영 C/T(s)'].map(t=>`<th rowspan="2">${t}</th>`).join('')}<th colspan="4" style="background:#e2e8f0;">효율 미적용 (기준 C/T)</th><th colspan="4" style="background:#fdf0d8;">효율 적용 (효율 반영 C/T)</th>${['UPPH','부하율','필요 설비','판정'].map(t=>`<th rowspan="2">${t}</th>`).join('')}</tr>
   <tr>${['UPH','일 캐파','주 캐파','월 캐파'].map(t=>`<th style="background:#e2e8f0;">${t}</th>`).join('')}${['UPH','일 캐파','주 캐파','월 캐파'].map(t=>`<th style="background:#fdf0d8;">${t}</th>`).join('')}</tr></thead>
   <tbody>${rowsHtml}
-  <tr style="font-weight:700;background:#f1f5f9;"><td style="white-space:nowrap;">라인 (병목 기준)</td><td class="c">신규 ${r.nNew}공정 · 기존 ${r.nOld}공정</td><td class="c">${capaParSum(r)}</td><td class="c">${pplTxt(r.pplOld)}</td><td class="c">${pplTxt(r.pplNew)}</td><td class="c">${pplTxt(r.ppl)}</td><td class="c">${capaFmt(r.bn.ct,1)}</td><td class="c">${capaFmt(r.bn.ctEff,1)}</td><td class="c">${capaEffHtml(r.bn,'color:#64748b;font-size:7.5pt;')}</td><td class="c">${capaFmt(r.bn.ctReal,1)}</td><td class="c">${capaFmt(r.lineUph0,1)}</td><td class="c">${capaFmt(r.lineDay0)}</td><td class="c">${capaFmt(r.lineWeek0)}</td><td class="c">${capaFmt(r.lineMonth0)}</td><td class="c">${capaFmt(r.lineUph,1)}</td><td class="c">${capaFmt(r.lineDay)}</td><td class="c">${capaFmt(r.lineWeek)}</td><td class="c">${capaFmt(r.lineMonth)}</td><td class="c">${r.lineUpph!=null?capaFmt(r.lineUpph,2):'—'}</td><td class="c">${r.load!=null?capaFmt(r.load,1)+'%':'—'}</td><td class="c">—</td><td class="c">${stTag(st)}</td></tr>
+  <tr style="font-weight:700;background:#f1f5f9;"><td style="white-space:nowrap;">라인 (Bottleneck 기준)</td><td class="c">신규 ${r.nNew}공정 · 기존 ${r.nOld}공정</td><td class="c">${capaParSum(r)}</td><td class="c">${pplTxt(r.pplOld)}</td><td class="c">${pplTxt(r.pplNew)}</td><td class="c">${pplTxt(r.ppl)}</td><td class="c">${capaFmt(r.bn.ct,1)}</td><td class="c">${capaFmt(r.bn.ctEff,1)}</td><td class="c">${capaEffHtml(r.bn,'color:#64748b;font-size:7.5pt;')}</td><td class="c">${capaFmt(r.bn.ctReal,1)}</td><td class="c">${capaFmt(r.lineUph0,1)}</td><td class="c">${capaFmt(r.lineDay0)}</td><td class="c">${capaFmt(r.lineWeek0)}</td><td class="c">${capaFmt(r.lineMonth0)}</td><td class="c">${capaFmt(r.lineUph,1)}</td><td class="c">${capaFmt(r.lineDay)}</td><td class="c">${capaFmt(r.lineWeek)}</td><td class="c">${capaFmt(r.lineMonth)}</td><td class="c">${r.lineUpph!=null?capaFmt(r.lineUpph,2):'—'}</td><td class="c">${r.load!=null?capaFmt(r.load,1)+'%':'—'}</td><td class="c">—</td><td class="c">${stTag(st)}</td></tr>
   </tbody></table></div>
   <div class="nobrk"><h2>5. 산출 기준</h2>
   <div style="font-size:9pt;color:#475569;line-height:1.9;">
     · 효율(종합효율) = 가동률 × 양품 직행률 (공정별 값이 없으면 라인 기본값)<br>
     · 기준 C/T = C/T ÷ 설비수 · 효율 반영 C/T = 기준 C/T ÷ 효율 · UPH = 3,600 ÷ 효율 반영 C/T<br>
     · 효율 미적용 캐파 = 부하시간 × 3,600 ÷ 기준 C/T (이론치) · 효율 적용 캐파 = 부하시간 × 3,600 ÷ 효율 반영 C/T (부하율 · 판정 기준)<br>
-    · 일 캐파 = 부하시간 × 3,600 ÷ 효율 반영 C/T · 월 캐파 = 일 캐파 × 가동일수 · 주 · 년 캐파 = 일 캐파 × 주 · 연 가동일 (기준: ${esc(r.ybLabel)}, 주 ${capaFmt(r.weekDays,1).replace(/\.0$/,'')}일 · 연 ${capaFmt(r.yearDays)}일) · 라인 캐파 = 병목 공정(최소 캐파) 기준<br>
+    · 일 캐파 = 부하시간 × 3,600 ÷ 효율 반영 C/T · 월 캐파 = 일 캐파 × 가동일수 · 주 · 년 캐파 = 일 캐파 × 주 · 연 가동일 (기준: ${esc(r.ybLabel)}, 주 ${capaFmt(r.weekDays,1).replace(/\.0$/,'')}일 · 연 ${capaFmt(r.yearDays)}일) · 라인 캐파 = Bottleneck 공정(최소 캐파) 기준<br>
     · Takt Time = 가용시간 ÷ (월 요구수량 ÷ 가동일수) · 부하율 = 요구수량 ÷ 캐파 · 필요 설비 = ⌈C/T ÷ (Takt × 효율)⌉<br>
     · 라인 밸런스 = Σ(C/T ÷ 설비수) ÷ (공정수 × 최대값) · 총 인원 = 기존 + 신규 · UPPH = UPH ÷ 총 인원 · 판정: 부하율 85% 미만 여유 / 85~100% 주의 / 100% 초과 부족
   </div>
@@ -9940,7 +9942,7 @@ function capaChartPNG(r){
   g.textAlign='left';g.fillStyle='#1e293b';g.font='bold 28px '+F;g.fillText('공정별 효율 반영 C/T (Yamazumi)',pad.l,44);
   g.font='18px '+F;g.fillStyle='#64748b';g.fillText('단위: 초 · 효율 반영 C/T = C/T ÷ 설비수 ÷ 효율',pad.l,68);
   // 범례
-  const leg=[['#5a68c0','공정'],['#dc2626','병목'],['#f87171','Takt 초과']];
+  const leg=[['#5a68c0','공정'],['#dc2626','Bottleneck'],['#f87171','Takt 초과']];
   let lx=W-pad.r-(r.takt?560:400);g.font='18px '+F;
   leg.forEach(([c,t])=>{g.fillStyle=c;g.fillRect(lx,30,18,18);g.fillStyle='#334155';g.fillText(t,lx+26,46);lx+=g.measureText(t).width+60;});
   if(r.takt){g.strokeStyle='#b45309';g.lineWidth=3;g.setLineDash([10,6]);g.beginPath();g.moveTo(lx,39);g.lineTo(lx+30,39);g.stroke();g.setLineDash([]);g.fillStyle='#334155';g.fillText('Takt Time',lx+38,46);}
@@ -10048,7 +10050,7 @@ function capaXlsxSheet(wb,d,sheetName){
   // 기간별 카드 (각 3열 × 4행)
   const PC={day:['#3747ac','#EEF0FB'],week:['#0f8578','#E7F6F4'],month:['#a8690f','#FDF5E8'],year:['#b8335d','#FCECF1']};
   merge(R,1,R+3,1);
-  C(R,1).value='기간별 라인 캐파\n(병목 공정 기준)'; C(R,1).font=font({bold:true,size:10,color:{argb:'FF334155'}});
+  C(R,1).value='기간별 라인 캐파\n(Bottleneck 공정 기준)'; C(R,1).font=font({bold:true,size:10,color:{argb:'FF334155'}});
   C(R,1).alignment={vertical:'middle',horizontal:'center',wrapText:true}; C(R,1).fill=fill(HEAD);
   range(R,1,R+3,1,x=>x.border=boxB);
   capaPeriods(r).forEach((p,i)=>{
@@ -10072,10 +10074,10 @@ function capaXlsxSheet(wb,d,sheetName){
     });
   });
   R+=5;
-  // 병목 · 지표
+  // Bottleneck · 지표
   const b=r.bn, red={bold:true,color:{argb:'FFB91C1C'}};
   hTable([
-    ['병목 공정',b.name,null,red],['C/T\n(초)',b.ct,'0.0'],['설비수',b.manual?'수작업':b.par,'0'],['기준 C/T\n(C/T÷설비)',b.ctEff,'0.0" 초"',{bold:true}],
+    ['Bottleneck 공정',b.name,null,red],['C/T\n(초)',b.ct,'0.0'],['설비수',b.manual?'수작업':b.par,'0'],['기준 C/T\n(C/T÷설비)',b.ctEff,'0.0" 초"',{bold:true}],
     ['가동률',b.a,'0.0%'],['직행률',b.q,'0.0%'],['효율\n(가동×직행)',b.e,'0.0%'],['효율 반영 C/T\n(기준÷효율)',b.ctReal,'0.0" 초"',red],
     ['라인 UPH\n(효율 적용)',r.lineUph,'#,##0.0'],['라인 UPH\n(효율 미적용)',r.lineUph0,'#,##0.0'],['Takt Time\n(초)',r.takt||'—','0.0'],
     ['부하율',r.load!=null?r.load/100:'—','0.0%',{bold:true,color:{argb:'FF'+stHex(st)}}],
@@ -10118,14 +10120,14 @@ function capaXlsxSheet(wb,d,sheetName){
   r.rows.forEach(x=>{
     if(!x.valid){putRow([x.name,x.src,x.manual?'수작업':x.par,x.pplOld,x.pplNew,x.ppl,'C/T 미입력','','','','','','','','','','','','','','','','',''],{font:{color:{argb:'FF94A3B8'}}});return;}
     const s=capaSt(x.load), isBn=x===r.bn, over=r.takt&&x.ctReal>r.takt;
-    putRow([isBn?x.name+'  [병목]':x.name,x.src,x.manual?'수작업':x.par,x.pplOld,x.pplNew,x.ppl,x.ct,x.ctEff,x.a,x.q,x.e,x.ctReal,x.uph0,Math.round(x.day0),Math.round(x.day0*r.weekDays),Math.round(x.month0),x.uph,Math.round(x.day),Math.round(x.day*r.weekDays),Math.round(x.month),
+    putRow([isBn?x.name+'  [Bottleneck]':x.name,x.src,x.manual?'수작업':x.par,x.pplOld,x.pplNew,x.ppl,x.ct,x.ctEff,x.a,x.q,x.e,x.ctReal,x.uph0,Math.round(x.day0),Math.round(x.day0*r.weekDays),Math.round(x.month0),x.uph,Math.round(x.day),Math.round(x.day*r.weekDays),Math.round(x.month),
       x.upph??'—',x.load!=null?x.load/100:'—',x.needPar??'—',s?s.t:'—'],
       {fill:isBn?'FFFEF2F2':null,cellFont:{0:isBn?{bold:true,color:{argb:'FFB91C1C'}}:{},1:x.src==='신규'?{bold:true,color:{argb:'FFB45309'}}:{},
         4:x.pplNew?{bold:true,color:{argb:'FFB45309'}}:{},10:{bold:true},11:over?{bold:true,color:{argb:'FFB91C1C'}}:{},
         12:{color:{argb:'FF64748B'}},13:{color:{argb:'FF64748B'}},14:{color:{argb:'FF64748B'}},15:{color:{argb:'FF64748B'}},
         22:x.needPar>x.par?{bold:true,color:{argb:'FFB91C1C'}}:{},23:{bold:true,color:{argb:'FF'+stHex(s)}}}});
   });
-  putRow(['라인 (병목 기준)',`신규 ${r.nNew}공정 · 기존 ${r.nOld}공정`,capaParSum(r),r.pplOld,r.pplNew,r.ppl,b.ct,b.ctEff,b.a,b.q,b.e,b.ctReal,r.lineUph0,Math.round(r.lineDay0),Math.round(r.lineWeek0),Math.round(r.lineMonth0),r.lineUph,Math.round(r.lineDay),Math.round(r.lineWeek),Math.round(r.lineMonth),
+  putRow(['라인 (Bottleneck 기준)',`신규 ${r.nNew}공정 · 기존 ${r.nOld}공정`,capaParSum(r),r.pplOld,r.pplNew,r.ppl,b.ct,b.ctEff,b.a,b.q,b.e,b.ctReal,r.lineUph0,Math.round(r.lineDay0),Math.round(r.lineWeek0),Math.round(r.lineMonth0),r.lineUph,Math.round(r.lineDay),Math.round(r.lineWeek),Math.round(r.lineMonth),
     r.lineUpph??'—',r.load!=null?r.load/100:'—','—',st?st.t:'—'],
     {fill:HEAD,font:{bold:true},cellFont:{23:{bold:true,color:{argb:'FF'+stHex(st)}}}});
   range(R-1,1,R-1,NC,x=>x.border={top:{style:'medium',color:{argb:NAVY}},bottom:thin,left:thin,right:thin});
@@ -10135,7 +10137,7 @@ function capaXlsxSheet(wb,d,sheetName){
   ['· 효율(종합효율) = 가동률 × 양품 직행률 (공정별 값이 없으면 라인 기본값) · 기준 C/T = C/T ÷ 설비수 · 효율 반영 C/T = 기준 C/T ÷ 효율 · UPH = 3,600 ÷ 효율 반영 C/T',
    '· 효율 미적용 캐파 = 부하시간 × 3,600 ÷ 기준 C/T (이론치) · 효율 적용 캐파 = 부하시간 × 3,600 ÷ 효율 반영 C/T (부하율 · 판정 기준)',
    `· 일 캐파 = 부하시간 × 3,600 ÷ 효율 반영 C/T · 월 캐파 = 일 캐파 × 가동일수 · 주 · 년 캐파 = 일 캐파 × 주 · 연 가동일 (기준: ${r.ybLabel})`,
-   '· 라인 캐파 = 병목 공정(최소 캐파) 기준 · 총 인원 = 기존 + 신규 · UPPH = UPH ÷ 총 인원 · 라인 밸런스 = Σ기준 C/T ÷ (공정수 × 최대값)',
+   '· 라인 캐파 = Bottleneck 공정(최소 캐파) 기준 · 총 인원 = 기존 + 신규 · UPPH = UPH ÷ 총 인원 · 라인 밸런스 = Σ기준 C/T ÷ (공정수 × 최대값)',
    '· Takt Time = 가용시간 ÷ (월 요구수량 ÷ 가동일수) · 부하율 = 요구수량 ÷ 캐파 · 필요 설비 = ⌈C/T ÷ (Takt × 효율)⌉',
    '· 판정: 부하율 85% 미만 여유 / 85~100% 주의 / 100% 초과 부족'
   ].forEach((t,i,a)=>{
