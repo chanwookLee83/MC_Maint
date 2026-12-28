@@ -1648,10 +1648,11 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
         <div class="field"><label class="flabel">정비 유형</label>
           <div class="fselect-w"><select class="fselect" id="mType" onchange="onMaintTypeSelectChange(this)"></select></div>
         </div>
-        <div class="field"><label class="flabel">작업자</label><div class="ac-wrap"><input class="finput" id="mWorker" placeholder="이름" autocomplete="off" oninput="acShow('mWorker','workers')"><div class="ac-list" id="ac-mWorker"></div></div></div>
+        <div class="field"><label class="flabel">정비 의뢰자</label><div class="ac-wrap"><input class="finput" id="mRequester" placeholder="의뢰자 이름" autocomplete="off" oninput="acShow('mRequester','requesters')"><div class="ac-list" id="ac-mRequester"></div></div></div>
       </div>
       <div class="field"><label class="flabel">원인</label><div class="ac-wrap"><input class="finput" id="mCause" placeholder="고장 원인 또는 정비 사유" autocomplete="off" oninput="acShow('mCause','causes')"><div class="ac-list" id="ac-mCause"></div></div></div>
       <div class="field"><label class="flabel">정비 내용 *</label><textarea class="ftextarea" id="mContent" placeholder="정비 내용을 입력하세요..." style="height:88px;"></textarea></div>
+      <div class="field"><label class="flabel">엔지니어</label><div class="ac-wrap"><input class="finput" id="mWorker" placeholder="엔지니어 이름" autocomplete="off" oninput="acShow('mWorker','workers')"><div class="ac-list" id="ac-mWorker"></div></div></div>
       <div class="frow frow-dt">
         <div class="field"><label class="flabel">시작일시</label><input class="finput" id="mStart" type="datetime-local" style="font-size:14px;" onchange="onMStartChange()"></div>
         <div class="field"><label class="flabel">종료일시</label><input class="finput" id="mEnd" type="datetime-local" style="font-size:14px;"></div>
@@ -2997,10 +2998,11 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
       <div class="field"><label class="flabel">정비 유형</label>
         <div class="fselect-w"><select class="fselect" id="eMType" onchange="onMaintTypeSelectChange(this)"></select></div>
       </div>
-      <div class="field"><label class="flabel">작업자</label><div class="ac-wrap"><input class="finput" id="eMWorker" autocomplete="off" oninput="acShow('eMWorker','workers')"><div class="ac-list" id="ac-eMWorker"></div></div></div>
+      <div class="field"><label class="flabel">정비 의뢰자</label><div class="ac-wrap"><input class="finput" id="eMRequester" autocomplete="off" oninput="acShow('eMRequester','requesters')"><div class="ac-list" id="ac-eMRequester"></div></div></div>
     </div>
     <div class="field"><label class="flabel">원인</label><div class="ac-wrap"><input class="finput" id="eMCause" autocomplete="off" oninput="acShow('eMCause','causes')"><div class="ac-list" id="ac-eMCause"></div></div></div>
     <div class="field"><label class="flabel">정비 내용 *</label><textarea class="ftextarea" id="eMContent" style="height:88px;"></textarea></div>
+    <div class="field"><label class="flabel">엔지니어</label><div class="ac-wrap"><input class="finput" id="eMWorker" autocomplete="off" oninput="acShow('eMWorker','workers')"><div class="ac-list" id="ac-eMWorker"></div></div></div>
     <div class="frow frow-dt">
       <div class="field"><label class="flabel">시작일시</label><input class="finput" id="eMStart" type="datetime-local" style="font-size:14px;"></div>
       <div class="field"><label class="flabel">종료일시</label><input class="finput" id="eMEnd" type="datetime-local" style="font-size:14px;"></div>
@@ -4213,6 +4215,7 @@ function getAcSources(){
     makers:    uniq([...db.eqs.map(e=>e.maker),...db.parts.map(p=>p.maker),...db.boms.map(b=>b.maker)]),
     locs:      uniq(db.eqs.map(e=>e.loc)),
     workers:   uniq([...db.maints.map(m=>m.worker),...db.insps.map(i=>i.worker)]),
+    requesters:uniq([...db.maints.map(m=>m.requester),...(db.reqs||[]).map(r=>r.requester)]),
     causes:    uniq(db.maints.map(m=>m.cause)),
     partPNs:   uniq([...db.parts.map(p=>p.pn),...db.boms.map(b=>b.pn)]),
     partNames: uniq([...db.parts.map(p=>p.name),...db.boms.map(b=>b.name)]),
@@ -4617,6 +4620,7 @@ function renderEqList(){
         ${lastMaint?`<div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin-bottom:10px;">
           <div class="eq-info-cell-label">최근 정비 내용</div>
           <div style="font-size:12px;color:var(--muted2);line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${lastMaint.content}</div>
+          ${lastMaint.requester||lastMaint.worker?`<div style="font-size:11px;color:var(--muted);margin-top:4px;">${[lastMaint.requester?'의뢰 '+_rptEsc(lastMaint.requester):'',lastMaint.worker?'엔지니어 '+_rptEsc(lastMaint.worker):''].filter(Boolean).join(' · ')}</div>`:''}
         </div>`:''}
 
         <!-- 액션 버튼 -->
@@ -4855,6 +4859,7 @@ function saveMaint(){
     id:Date.now(),eqId,eqName:eq.name,
     type:document.getElementById('mType').value,
     worker:document.getElementById('mWorker').value.trim(),
+    requester:document.getElementById('mRequester').value.trim(),
     start,end,hours,content,
     cause:document.getElementById('mCause').value.trim(),
     parts:JSON.parse(JSON.stringify(useParts)),
@@ -4932,7 +4937,7 @@ function updateMaintSummary(){
 }
 function clearMaintForm(){
   _maintFromReqId=null;
-  ['mContent','mCause','mWorker'].forEach(id=>document.getElementById(id).value='');
+  ['mContent','mCause','mWorker','mRequester'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('mEq').value='';
   const mEqInput=document.getElementById('mEqInput');
   if(mEqInput) mEqInput.value='';
@@ -5030,7 +5035,7 @@ function renderMaintLog(){
         <div class="mlog-head">
           <div class="mlog-head-left">
             <div class="mlog-eq">${m.eqName}</div>
-            <div class="mlog-date">${rd?`수리: <b>${dw(rd)}${rdEnd&&rdEnd!==rd?` ~ ${dw(rdEnd)}`:''}</b> &nbsp;·&nbsp; 등록: ${dw(m.date)}`:`${dw(m.date)}`}${m.worker?' | '+m.worker:''}</div>
+            <div class="mlog-date">${rd?`수리: <b>${dw(rd)}${rdEnd&&rdEnd!==rd?` ~ ${dw(rdEnd)}`:''}</b> &nbsp;·&nbsp; 등록: ${dw(m.date)}`:`${dw(m.date)}`}</div>
           </div>
           <button class="btn-sm bsm-a" onclick="openMaintEdit(${realIdx})" style="margin-right:4px;">수정</button>
           <button class="btn-sm bsm-r" onclick="deleteMaint(${realIdx})">DEL</button>
@@ -5038,10 +5043,11 @@ function renderMaintLog(){
         <div class="mlog-chips">
           <span class="mchip ${typeColor}">${m.type}</span>
           ${durTxt?`<span class="mchip a">수리시간 ${durTxt}${timeRange?` (${timeRange})`:''}</span>`:''}
-          ${m.partCost?`<span class="mchip b">${fmtCost(m.partCost)}</span>`:''}
-          ${m.cause?`<span class="mchip">${m.cause}</span>`:''}
         </div>
-        <div class="mlog-content">${m.content}</div>
+        <div class="mlog-content" style="margin-bottom:2px;"><span style="color:var(--muted);">정비 의뢰자:</span> ${m.requester?_rptEsc(m.requester):'<span style="color:var(--muted);">—</span>'}</div>
+        ${m.cause?`<div class="mlog-content" style="margin-bottom:2px;"><span style="color:var(--muted);">정비 의뢰 내용:</span> <span style="color:var(--red);font-weight:600;">${_rptEsc(m.cause)}</span></div>`:''}
+        <div class="mlog-content" style="margin-bottom:2px;"><span style="color:var(--muted);">정비 내용:</span> ${m.content}</div>
+        <div class="mlog-content"><span style="color:var(--muted);">엔지니어:</span> ${m.worker?_rptEsc(m.worker):'<span style="color:var(--muted);">—</span>'}</div>
         ${m.parts&&m.parts.length?`
         <div class="mlog-parts">
           <div class="mlog-parts-title">사용 부품 · ${m.parts.length}종 ${partCount}개 · ${fmtCost(partTotal)}</div>
@@ -5265,6 +5271,7 @@ function openMaintEdit(i){
   sel.value = m.eqId;
   renderMaintTypeSelect('eMType', m.type);
   document.getElementById('eMWorker').value = m.worker||'';
+  document.getElementById('eMRequester').value = m.requester||'';
   document.getElementById('eMStart').value  = m.start||'';
   document.getElementById('eMEnd').value    = m.end||'';
   document.getElementById('eMContent').value= m.content||'';
@@ -5311,6 +5318,7 @@ function saveMaintEdit(){
     eqId, eqName: eq ? eq.name : db.maints[maintEditIdx].eqName,
     type:   document.getElementById('eMType').value,
     worker: document.getElementById('eMWorker').value.trim(),
+    requester: document.getElementById('eMRequester').value.trim(),
     start, end, hours, content,
     cause:  document.getElementById('eMCause').value.trim(),
     parts:JSON.parse(JSON.stringify(usePartsEdit)),
@@ -7935,13 +7943,14 @@ function exportMaintReport(){
       <td>${parts}</td>
       <td class="num">${pc?fmtCost(pc):'—'}</td>
       <td class="c">${esc(m.worker||'')||'—'}</td>
+      <td class="c">${esc(m.requester||'')||'—'}</td>
     </tr>`;
   }).join('');
   const eqName=fEq?(db.eqs.find(e=>e.id==fEq)?.name||'선택 장비'):'전체';
   const sumSpec=xrSpecMaintSum(list,'');
   // 요약 박스(건수 · 고장 · 총 정비시간 · 평균 · 비용) + 유형별 표 + 고장 TOP 5 → 그 아래 이력 목록
   const body=XR_HTML_CSS+xrSpecHtml(sumSpec)+`<h2>정비 이력</h2>
-  <table><thead><tr><th>수리 일시</th><th>장비</th><th>유형</th><th>수리시간</th><th>내용</th><th>원인</th><th>사용 부품</th><th>부품비용</th><th>작업자</th></tr></thead><tbody>${rows}
+  <table><thead><tr><th>수리 일시</th><th>장비</th><th>유형</th><th>수리시간</th><th>내용</th><th>원인</th><th>사용 부품</th><th>부품비용</th><th>엔지니어</th><th>정비 의뢰자</th></tr></thead><tbody>${rows}
   <tr style="font-weight:700;background:#f1f5f9;"><td>합계</td><td></td><td></td><td class="c">${xrFmtVal(totH/24,XR_DUR)}</td><td></td><td></td><td></td><td class="num">${fmtCost(totCost)}</td><td></td></tr></tbody></table>`;
   const meta=`장비: ${esc(eqName)} · 유형: ${esc(fType||'전체')} · 기간: ${dwp(fFrom)||'처음'} ~ ${dwp(fTo)||'현재'} · 총 ${list.length}건`;
   downloadFile('정비이력서_'+localToday()+'.html',reportShell('설비 정비 이력서',meta,body),'text/html');
@@ -8195,14 +8204,14 @@ function xrSpecMaint(list,meta){
       ['총 정비시간',list.reduce((s,m)=>s+maintHours(m),0)/24,XR_DUR,null,{fn:'sum',col:3}],
       ['부품비용 합계',maintCostSum(list),XR.WON,null,{fn:'sum',col:7}]],totals:[3,7],
     cols:[{h:'수리 일시',w:23,al:'center'},{h:'장비',w:18},{h:'유형',w:10,al:'center'},{h:'수리시간',w:14,al:'right',fmt:XR_DUR},
-      {h:'내용',w:46},{h:'원인',w:24},{h:'사용 부품',w:38},{h:'부품비용',w:13,al:'right',fmt:XR.WON},{h:'작업자',w:10,al:'center'}],
+      {h:'내용',w:46},{h:'원인',w:24},{h:'사용 부품',w:38},{h:'부품비용',w:13,al:'right',fmt:XR.WON},{h:'엔지니어',w:10,al:'center'},{h:'정비 의뢰자',w:10,al:'center'}],
     rows:list.map(m=>{
       const rd=(m.start?m.start.slice(0,10):null)||m.date, rdEnd=m.end?m.end.slice(0,10):null;
       const durH=maintHours(m), pc=maintPartCost(m);
       return {vals:[
         maintPeriodTxt(m,xrDay,'\n'),
         m.eqName||'',m.type||'',durH>0?durH/24:'—',m.content||'',m.cause||'—',
-        (m.parts||[]).map(p=>`[${p.pn}] ${p.name} ×${p.qty}`).join('\n')||'—',pc||'—',m.worker||'—']};
+        (m.parts||[]).map(p=>`[${p.pn}] ${p.name} ×${p.qty}`).join('\n')||'—',pc||'—',m.worker||'—',m.requester||'—']};
     })};
 }
 async function exportMaintXLSX(){
@@ -10720,6 +10729,8 @@ function openReqInMaint(reqId) {
     if (mEqHidden) mEqHidden.value = eq ? eq.id : '';
     const mCause = document.getElementById('mCause');
     if (mCause) mCause.value = req.content;
+    const mRequester = document.getElementById('mRequester');
+    if (mRequester) mRequester.value = req.requester || '';
     const mStart = document.getElementById('mStart');
     if (mStart && req.reqDate && req.reqTime) mStart.value = req.reqDate + 'T' + req.reqTime;
     const mContent = document.getElementById('mContent');
@@ -10799,8 +10810,8 @@ function renderReqLog() {
                    padding:4px 8px;font-size:12px;cursor:pointer;flex-shrink:0;">삭제</button>
         </div>
       </div>
-      ${r.requester ? `<div style="font-size:12px;color:var(--muted);margin-bottom:4px;">의뢰자: <strong style="color:var(--text);">${r.requester.replace(/</g,'&lt;')}</strong></div>` : ''}
-      <div style="font-size:13px;color:var(--text);line-height:1.6;">${r.content.replace(/</g,'&lt;').replace(/\n/g,'<br>')}</div>
+      ${r.requester ? `<div style="font-size:12px;color:var(--muted);margin-bottom:4px;">정비 의뢰자: <b style="color:var(--text);">${r.requester.replace(/</g,'&lt;')}</b></div>` : ''}
+      <div style="font-size:12px;color:var(--muted);line-height:1.6;">정비 의뢰 내용: <b style="color:var(--red);">${r.content.replace(/</g,'&lt;').replace(/\n/g,'<br>')}</b></div>
       ${(r.photos && r.photos.length) ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;" onclick="event.stopPropagation()">${r.photos.map((p,i)=>`<a href="${p.url}" target="_blank" rel="noopener"><img src="${p.url}" alt="사진${i+1}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--border2);display:block;"></a>`).join('')}</div>` : ''}
       ${ackSection}${ackForm}${doneSection}${completingForm}
     </div>`;
