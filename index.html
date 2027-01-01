@@ -185,6 +185,7 @@ function applyServerDb(serverDb, json) {
       db.eqChk     = serverDb.eqChk     || {};
       db.customChk = serverDb.customChk || {};
       db.kpiTargets = serverDb.kpiTargets || {};
+      db.workKpis  = serverDb.workKpis  || [];
       localStorage.setItem('mms_v1', json);
 
       // ── 새 정비 의뢰 로컬 알림 (FCM 푸시 미도달 대비 폴백) ──
@@ -224,6 +225,9 @@ function applyServerDb(serverDb, json) {
         if (typeof renderReqLog === 'function') renderReqLog();
         if (typeof renderProjects === 'function') renderProjects();
         if (typeof renderCapaList === 'function') renderCapaList();
+        // 실적 입력 중인 칸은 지우지 않도록, KPI 탭에서 입력 중이면 다시 그리지 않음
+        const _wkPage = document.getElementById('page-kpi');
+        if (typeof renderWorkKpi === 'function' && _wkPage && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && _wkPage.contains(document.activeElement))) renderWorkKpi();
         showSyncBadge('동기화됨');
       }
     }
@@ -783,7 +787,7 @@ input[type="datetime-local"]::-webkit-date-and-time-value{text-align:left;}
 .mlog-year-group{margin-bottom:9px;border-radius:13px;overflow:hidden;border:1px solid var(--border);}
 .mlog-year-hd{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--card2);cursor:pointer;user-select:none;transition:background .15s;}
 .mlog-year-hd:hover{background:var(--border);}
-.mlog-year-hd-left{display:flex;align-items:center;gap:9px;}
+.mlog-year-hd-left{flex-wrap:wrap;display:flex;align-items:center;gap:9px;}
 .mlog-year-hd .y-label{font-family:var(--cond);font-size:17px;font-weight:900;letter-spacing:3px;color:var(--blue);}
 .mlog-year-hd .y-count{font-family:var(--mono);font-size:12px;color:var(--muted);}
 .mlog-year-hd .y-arr{font-size:14px;color:var(--blue);transition:transform .2s;}
@@ -950,6 +954,112 @@ canvas{display:block;width:100%!important;}
 .search-bar::placeholder{color:var(--ph);}
 .search-bar-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:16px;pointer-events:none;}
 .search-bar-clear{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted2);font-size:18px;cursor:pointer;display:none;padding:0;}
+/* 장비 합계 : 금액은 좁은 휴대폰 칸에서만 작게, PC 는 옆 숫자와 같은 크기 */
+.eq-sum-val{line-height:30px;}
+.eq-sum-cost{overflow-wrap:anywhere;}
+@media(max-width:767.98px){.eq-sum-cost{font-size:15px;}}
+/* ══ 생산 분석 (조립생산현황 앱의 분석 탭) — .oa 안에서만 적용, 색은 이 앱 테마를 따름 ══ */
+.oa{--accent:var(--blue);--accent2:#e8743b;--accent3:var(--green);--warn:var(--ev-prog);--danger:var(--red);--bg2:var(--card2);--bg3:var(--card2);--violet:#9887ef;--idle:var(--muted);--radius:12px;--radius-lg:14px;}
+.oa .ic{display:inline-block;vertical-align:-3px;flex-shrink:0}
+.oa .section-title{font-family:var(--sans);font-size:20px;letter-spacing:2px;color:var(--accent);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.oa .section-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
+.oa .analysis-kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px}
+@media(min-width:500px){.oa .analysis-kpi{grid-template-columns:repeat(4,1fr)}}
+.oa .akpi-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 10px;text-align:center}
+.oa .akpi-val{font-family:var(--mono);font-size:26px;font-weight:700;line-height:1;margin-bottom:4px}
+.oa .akpi-lbl{font-size:11px;color:var(--muted);letter-spacing:0.5px}
+.oa .akpi-delta{font-size:10px;font-weight:700;margin-top:5px;font-family:var(--mono);white-space:nowrap}
+.oa .dash-filter-select{width:100%;background:var(--bg2);border:1px solid var(--accent);border-radius:8px;color:var(--text);font-family:var(--sans);font-size:13px;font-weight:600;padding:8px 12px;outline:none;margin-bottom:14px;cursor:pointer}
+.oa .period-toggle.trend-seg{margin:0;padding:3px;gap:3px}
+.oa .form-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin-bottom:16px}
+.oa .field-input{background:var(--bg2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:15px;font-weight:600;padding:10px 12px;outline:none;transition:border .2s,box-shadow .2s;width:100%;color-scheme:dark}
+.oa .field-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,0.1)}
+.oa .btn{border:none;cursor:pointer;border-radius:10px;font-family:var(--sans);font-weight:700;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.oa .btn-primary{background:linear-gradient(135deg,var(--accent),#0099cc);color:#000;padding:12px 24px;font-size:14px;width:100%;justify-content:center;box-shadow:0 4px 20px rgba(0,212,255,0.3)}
+.oa .btn-primary:active{transform:scale(.97)}
+.oa .btn-save{background:linear-gradient(135deg,var(--accent3),#44cc44);color:#000;padding:14px;font-size:15px;width:100%;justify-content:center;border-radius:var(--radius);box-shadow:0 4px 20px rgba(127,255,107,0.25)}
+.oa .btn-sm{background:var(--bg3);color:var(--muted);border:1px solid var(--border);padding:6px 12px;font-size:11px}
+.oa .period-toggle{display:flex;gap:6px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:14px}
+.oa .period-btn{flex:1;padding:7px;border:none;cursor:pointer;border-radius:7px;background:none;color:var(--muted);font-family:var(--sans);font-size:14px;font-weight:500;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:4px}
+.oa .period-btn.active{background:var(--accent);color:#000;font-weight:700;box-shadow:0 2px 12px rgba(0,212,255,0.3)}
+.oa .tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%}
+.oa .hist-table{width:100%;border-collapse:separate;border-spacing:0 4px}
+.oa .hist-table th{font-size:16px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:4px 10px;font-weight:700;text-align:left;white-space:nowrap}
+.oa .hist-row td{padding:10px;background:var(--card);border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-size:14px;white-space:nowrap}
+.oa .hist-row td:first-child{border-left:1px solid var(--border);border-radius:8px 0 0 8px}
+.oa .hist-row td:last-child{border-right:1px solid var(--border);border-radius:0 8px 8px 0}
+.oa .hist-row.hist-selected td{background:rgba(0,212,255,0.13);border-color:var(--accent)}
+.oa .hist-row.hist-selected td:first-child{border-left:3px solid var(--accent)}
+.oa .badge-ok{color:var(--accent3);font-weight:700}
+.oa .badge-warn{color:var(--warn);font-weight:700}
+.oa .badge-bad{color:var(--danger);font-weight:700}
+.oa .btn-draft{background:rgba(255,204,0,0.12);border:1px solid var(--warn);border-radius:10px;color:var(--warn);font-family:var(--sans);font-size:13px;font-weight:700;padding:13px 16px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.oa .btn-reset-form{background:rgba(107,127,163,0.12);border:1px solid var(--muted);border-radius:10px;color:var(--muted);font-family:var(--sans);font-size:13px;font-weight:700;padding:13px 16px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.oa .btn-reset-form:hover{border-color:var(--danger);color:var(--danger)}
+.oa .btn-draft:hover{background:rgba(255,204,0,0.25)}
+.oa .drill-panel{background:var(--card);border:1px solid var(--accent);border-radius:var(--radius-lg);padding:16px;margin-top:14px;animation:drill-in .2s ease}
+.oa .drill-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.oa .drill-title{font-family:var(--sans);font-size:18px;letter-spacing:2px;color:var(--accent)}
+.oa .drill-close{background:none;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:12px;font-weight:700;padding:4px 10px;cursor:pointer;transition:all .15s}
+.oa .drill-close:hover{border-color:var(--danger);color:var(--danger)}
+.oa .drill-metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+@media(min-width:600px){.oa .drill-metrics{grid-template-columns:repeat(5,1fr)}}
+.oa .drill-metric{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:10px;text-align:center}
+.oa .drill-metric-val{font-family:var(--mono);font-size:18px;font-weight:700;line-height:1}
+.oa .drill-metric-lbl{font-size:10px;color:var(--muted);margin-top:3px;letter-spacing:0.5px}
+.oa .drill-metric-delta{font-size:11px;font-weight:700;margin-top:4px}
+.oa .drill-code-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px}
+.oa .drill-code-row:last-child{border-bottom:none}
+.oa .drill-badge{border-radius:10px;padding:2px 8px;font-size:10px;font-weight:700;white-space:nowrap}
+.oa .hist-table{font-size:12px}
+.oa .hist-table{font-size:11px}
+.oa .btn-sm{padding:3px 5px;font-size:10px}
+.oa .hist-table th{font-size:12.5px;letter-spacing:0;}
+.oa .period-btn.active{background:var(--amber-d);color:#fff;box-shadow:none;}
+body.light .oa .period-btn.active{background:var(--blue);}
+@keyframes drill-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media(max-width:767.98px){.oa .hist-table th,.oa .hist-row td{padding-left:7px;padding-right:7px;}}
+/* 업무 KPI */
+.wk-item{background:var(--card);border:1px solid var(--border);border-radius:11px;margin-bottom:8px;overflow:hidden;}
+.wk-hd{padding:11px 13px;cursor:pointer;}
+.wk-top{display:flex;align-items:center;gap:8px;}
+.wk-name{flex:1;min-width:0;font-size:15px;font-weight:700;color:var(--text);overflow-wrap:anywhere;}
+.wk-name small{display:block;font-size:11.5px;font-weight:400;color:var(--muted);}
+.wk-arr{color:var(--muted);font-size:13px;}
+.wk-nums{display:flex;flex-wrap:wrap;gap:3px 14px;margin:7px 0;font-size:13px;color:var(--muted);}
+.wk-nums b{color:var(--text);font-family:var(--mono);}
+.wk-track{position:relative;height:8px;border-radius:4px;background:var(--bg3,rgba(127,127,127,.18));overflow:hidden;}
+.wk-track i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;}
+.wk-track em{position:absolute;left:83.33%;top:0;bottom:0;width:2px;background:var(--text);}
+.wk-body{border-top:1px solid var(--border);padding:11px 13px;}
+.wk-info{font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:9px;}
+.wk-info b{color:var(--text);}
+.wk-months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 5px;margin-bottom:11px;}
+.wk-m{text-align:center;}
+.wk-m label{display:block;font-size:11.5px;color:var(--muted);margin:3px 0;}
+.wk-m input{width:100%;min-width:0;background:var(--card2);border:1px solid var(--border2);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:13px;padding:6px 2px;text-align:center;outline:none;appearance:textfield;-moz-appearance:textfield;}
+.wk-m input::-webkit-inner-spin-button{display:none;}
+.wk-m input:focus{border-color:var(--amber);}
+.wk-bar{height:38px;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--border2);}
+.wk-bar.tall{height:64px;position:relative;}
+.wk-bar em{position:absolute;left:-3px;right:-3px;border-top:2px dashed var(--muted2);}
+.wk-v{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--text);min-height:17px;white-space:nowrap;}
+.wk-t{font-family:var(--mono);font-size:10.5px;color:var(--muted);white-space:nowrap;}
+.wk-v.none{font-size:10.5px;font-weight:400;color:var(--muted);}
+.wk-bar i{width:55%;max-width:26px;background:var(--blue);border-radius:3px 3px 0 0;}
+@media(min-width:768px){.wk-months{grid-template-columns:repeat(12,minmax(0,1fr));}.wk-name{font-size:17px;}.wk-nums{font-size:14.5px;}}
+/* 부품 재고 요약 */
+.psum-label{font-family:var(--cond);font-size:13px;font-weight:700;letter-spacing:1px;color:var(--muted);margin-bottom:4px;}
+.psum-val{font-family:var(--mono);font-size:26px;font-weight:bold;line-height:34px;}
+.psum-cost{font-size:15px;overflow-wrap:anywhere;}
+.pshort{background:var(--card);border:1px solid var(--border);border-top:3px solid var(--red);border-radius:11px;padding:10px 12px;margin-bottom:14px;}
+.pshort-title{font-size:15px;font-weight:700;margin-bottom:4px;}
+.pshort-row{display:grid;grid-template-columns:minmax(0,1fr) 40px 40px 40px 52px;gap:6px;align-items:center;padding:7px 0;border-top:1px solid var(--border);font-size:14px;}
+.pshort-row>.n{text-align:center;font-family:var(--mono);}
+.pshort-row.h{border-top:none;font-size:12px;color:var(--muted);padding:2px 0 5px;}
+.pshort-more{display:block;width:100%;background:none;border:none;border-top:1px solid var(--border);color:var(--muted2);font-family:var(--cond);font-size:14px;font-weight:700;padding:10px 0 4px;cursor:pointer;}
+.pshort-name{font-weight:600;overflow-wrap:anywhere;}
+.pshort-pn{font-family:var(--mono);font-size:12px;color:var(--muted);overflow-wrap:anywhere;}
 .search-result-count{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:8px;}
 .search-result-count span{color:var(--amber);}
 
@@ -1372,6 +1482,11 @@ body.light{--cp-day:#3747ac;--cp-week:#0f8578;--cp-month:#a8690f;--cp-year:#b833
   .alarm-text{font-size:16px;}
   .alarm-sub{font-size:14px;}
   .empty{font-size:15px;}
+  .psum-label{font-size:16px;letter-spacing:2px;}
+  .pshort-row{grid-template-columns:minmax(0,1fr) 80px 80px 80px 70px;font-size:16px;}
+  .pshort-row.h,.pshort-pn{font-size:13px;}
+  .psum-val{font-size:34px;line-height:42px;}
+  .psum-cost{font-size:clamp(26px,3.4vw,34px);}
   .sum-label{font-size:12px;}
   .sum-val{font-size:28px;}
   .search-input{font-size:15px;padding:11px 14px;}
@@ -1522,6 +1637,8 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
   <div class="tab" onclick="gotoTab('parts')"  id="tab-parts"> <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></span>부품</div>
   <div class="tab" onclick="gotoTab('calib')"  id="tab-calib"> <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/></svg></span>검교정<div class="tbadge" id="calibBadge"></div></div>
   <div class="tab" onclick="gotoTab('stats')"  id="tab-stats"> <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M2 20h20"/></svg></span>통계</div>
+  <div class="tab" onclick="gotoTab('oee')"    id="tab-oee">   <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span>분석</div>
+  <div class="tab" onclick="gotoTab('kpi')"    id="tab-kpi">   <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12h.01"/></svg></span>KPI</div>
   <div class="tab" onclick="gotoTab('insp')"   id="tab-insp">  <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M9 3h6v4H9zM9 14l2 2 4-4"/></svg></span>점검</div>
   <div class="tab" onclick="gotoTab('annual')" id="tab-annual"><span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h2M12 14h2M8 17h2M12 17h2"/></svg></span>연간계획</div>
   <div class="tab" onclick="gotoTab('bom')"    id="tab-bom">   <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></span>파트</div>
@@ -1535,8 +1652,10 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
 <!-- ══════ 장비 ══════ -->
 <div class="page" id="page-eq">
   <div class="sec" style="margin-top:4px;">
-    <div class="sec-title">장비 등록</div>
-    <div class="card amber-t">
+    <div class="sec-title coll-head" onclick="toggleStatsPanel('eqReg')">
+      <span class="coll-arrow" id="eqRegArrow">▸</span>장비 등록
+    </div>
+    <div class="card amber-t" id="eqRegBody" style="display:none;">
       <!-- 기본 정보 -->
       <div style="font-family:var(--cond);font-size:14px;font-weight:700;letter-spacing:3px;color:var(--muted2);margin-bottom:8px;display:flex;align-items:center;gap:8px;">기본 정보<span style="flex:1;height:1px;background:var(--border);display:block;"></span></div>
       <div class="field"><label class="flabel">장비명 *</label><div class="ac-wrap"><input class="finput" id="eqName" placeholder="예) EOL #1" autocomplete="off" oninput="acShow('eqName','eqNames')"><div class="ac-list" id="ac-eqName"></div></div></div>
@@ -1550,7 +1669,7 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
       </div>
       <div class="frow">
         <div class="field"><label class="flabel">설치일</label><input class="finput" id="eqInstall" type="date"></div>
-        <div class="field"><label class="flabel">점검주기(일)</label><input class="finput" id="eqInspCycle" type="number" placeholder="30" min="1"><label style="display:flex;align-items:center;gap:6px;margin-top:6px;cursor:pointer;user-select:none;"><input type="checkbox" id="eqInspOn" checked style="width:16px;height:16px;accent-color:var(--green);cursor:pointer;flex-shrink:0;"><span style="font-size:12px;color:var(--muted2);">연간 점검 계획 적용</span></label></div>
+        <div class="field"><label class="flabel">점검주기(일)</label><input class="finput" id="eqInspCycle" type="number" placeholder="30" min="1"><label style="display:flex;align-items:center;gap:6px;margin-top:6px;cursor:pointer;user-select:none;"><input type="checkbox" id="eqInspOn" checked onchange="syncInspOff('eq',true)" style="width:16px;height:16px;accent-color:var(--green);cursor:pointer;flex-shrink:0;"><span style="font-size:12px;color:var(--muted2);">연간 점검 계획 적용</span></label><div id="eqInspOffWrap" style="display:none;margin-top:6px;"><label class="flabel" for="eqInspOffFrom">제외 시작 연도</label><input class="finput" id="eqInspOffFrom" type="number" min="2000" max="2100" step="1" placeholder="예) 2028" inputmode="numeric"><div style="font-size:11px;color:var(--muted);line-height:1.4;margin-top:4px;">이 연도부터 계획표에서 제외 · 이전 연도는 유지</div></div></div>
       </div>
       <div class="frow">
         <div class="field"><label class="flabel">일 가동시간(h)</label><input class="finput" id="eqDailyH" type="number" placeholder="24" min="1" max="24" step="0.5"></div>
@@ -1626,6 +1745,14 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
     <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;" id="eqStatusFilter">
       <button class="filter-chip active" data-status="ALL" onclick="setEqStatusFilter('ALL')">ALL</button>
     </div>
+    <!-- 연간점검 · 통계 필터 (상태 필터와 함께 적용, 다시 누르면 해제) -->
+    <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;" id="eqFlagFilter">
+      <button class="filter-chip" data-kind="insp" data-val="on" onclick="toggleEqFlagFilter('insp','on')">연간점검 대상</button>
+      <button class="filter-chip" data-kind="insp" data-val="off" onclick="toggleEqFlagFilter('insp','off')">연간점검 제외</button>
+      <button class="filter-chip" data-kind="stat" data-val="on" onclick="toggleEqFlagFilter('stat','on')">통계 적용</button>
+      <button class="filter-chip" data-kind="stat" data-val="off" onclick="toggleEqFlagFilter('stat','off')">통계 제외</button>
+    </div>
+    <div id="eqSummary"></div>
     <div class="search-result-count" id="eqSearchCount"></div>
     <div id="eqList"><div class="empty"><span class="empty-icon"></span>등록된 장비 없음</div></div>
   </div>
@@ -1634,7 +1761,12 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
 <!-- ══════ 정비 ══════ -->
 <div class="page" id="page-maint">
   <div class="sec" style="margin-top:4px;">
-    <div class="sec-title">정비 일지 작성</div>
+    <div class="sec-title coll-head" onclick="toggleStatsPanel('maintReg')">
+      <span class="coll-arrow" id="maintRegArrow">▸</span>정비 일지 작성
+    </div>
+    <!-- 작성 폼 전체 (일지 · 부품 사용 · 저장) : 평소 접힘 -->
+    <div id="maintRegBody" style="display:none;">
+    <div class="sec">
     <div class="card amber-t">
       <div class="field"><label class="flabel">장비 선택 *</label>
         <div class="ac-wrap">
@@ -1681,23 +1813,7 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
   </div>
 
   <button class="btn-primary" onclick="saveMaint()">정비 저장</button>
-  <div style="display:flex;align-items:stretch;gap:8px;margin-bottom:8px;">
-    <button class="btn-ghost" style="margin-bottom:0;width:80px;flex-shrink:0;padding:0;" onclick="clearMaintForm()">↺ 초기화</button>
-    <div style="display:flex;gap:6px;flex:1;">
-      <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;text-align:center;flex:1;">
-        <div style="display:flex;align-items:baseline;justify-content:center;gap:7px;flex-wrap:wrap;">
-          <span style="font-family:var(--cond);font-size:15px;font-weight:700;letter-spacing:1px;color:var(--muted);">정비건수</span>
-          <span style="font-family:var(--mono);font-size:30px;font-weight:bold;color:var(--amber);line-height:1;" id="maintSummaryCount">0</span>
-          <span style="font-family:var(--cond);font-size:14px;color:var(--muted);">건</span>
-        </div>
-      </div>
-      <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;text-align:center;flex:2;">
-        <div style="display:flex;align-items:baseline;justify-content:center;gap:7px;flex-wrap:wrap;">
-          <span style="font-family:var(--cond);font-size:15px;font-weight:700;letter-spacing:1px;color:var(--muted);">총 부품비용</span>
-          <span style="font-family:var(--mono);font-size:24px;font-weight:bold;color:var(--green);line-height:1;" id="maintSummaryPartCost">₩0</span>
-          <span style="font-family:var(--cond);font-size:12px;color:var(--muted);" id="maintSummaryScope">(누적합계)</span>
-        </div>
-      </div>
+  <button class="btn-ghost" onclick="clearMaintForm()">↺ 초기화</button>
     </div>
   </div>
 
@@ -1724,6 +1840,11 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
       </div>
       <button class="btn-sm bsm-r" style="margin-top:18px;flex-shrink:0;" onclick="clearMaintDateFilter()">↺</button>
     </div>
+    <!-- 합계 : 위 필터 결과 기준 -->
+    <div class="eq-stat-row" style="grid-template-columns:1fr 1fr;margin-bottom:8px;">
+      <div class="eq-stat"><div class="eq-stat-label" style="letter-spacing:0;">정비건수</div><div class="eq-stat-val eq-sum-val" style="color:var(--amber);"><span id="maintSummaryCount">0</span>건</div></div>
+      <div class="eq-stat"><div class="eq-stat-label" style="letter-spacing:0;">총 부품비용 <span style="font-size:12px;font-weight:400;" id="maintSummaryScope">(누적합계)</span></div><div class="eq-stat-val eq-sum-val" style="color:var(--green);overflow-wrap:anywhere;" id="maintSummaryPartCost">₩0</div></div>
+    </div>
     <div class="search-result-count" id="maintFilterCount"></div>
     <div id="maintLog"><div class="empty"><span class="empty-icon"></span>정비 이력 없음</div></div>
   </div>
@@ -1732,8 +1853,10 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
 <!-- ══════ 부품 ══════ -->
 <div class="page" id="page-parts">
   <div class="sec" style="margin-top:4px;">
-    <div class="sec-title">부품 등록</div>
-    <div class="card blue-t">
+    <div class="sec-title coll-head" onclick="toggleStatsPanel('partReg')">
+      <span class="coll-arrow" id="partRegArrow">▸</span>부품 등록
+    </div>
+    <div class="card blue-t" id="partRegBody" style="display:none;">
       <div class="frow">
         <div class="field"><label class="flabel">형번 *</label><div class="ac-wrap"><input class="finput" id="pPN" placeholder="예) SKF-6204" autocomplete="off" oninput="acShow('pPN','partPNs')"><div class="ac-list" id="ac-pPN"></div></div></div>
         <div class="field"><label class="flabel">부품명 *</label><div class="ac-wrap"><input class="finput" id="pName" placeholder="예) 볼베어링" autocomplete="off" oninput="acShow('pName','partNames')"><div class="ac-list" id="ac-pName"></div></div></div>
@@ -1760,19 +1883,21 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
     <div class="sec-title">부품 재고 현황 <button class="rpt-btn" id="partViewBtn" onclick="togglePartView()">최근 입고</button><button class="rpt-btn" style="margin-left:0;" onclick="exportPartsReport()">HTML</button><button class="rpt-btn" style="margin-left:0;" onclick="exportPartsXLSX()">Excel</button></div>
     <!-- 재고 요약 -->
     <div id="partSummaryBar" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
-      <div style="background:var(--card);border:1px solid var(--border);border-radius:9px;padding:11px 10px;text-align:center;">
-        <div style="font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:2px;color:var(--muted);margin-bottom:4px;">총 품목</div>
-        <div style="font-family:var(--mono);font-size:20px;font-weight:bold;color:var(--blue);" id="partSumCount">0</div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:9px;padding:12px 6px;min-width:0;text-align:center;">
+        <div class="psum-label">총 품목</div>
+        <div class="psum-val" style="color:var(--blue);" id="partSumCount">0</div>
       </div>
-      <div style="background:var(--card);border:1px solid var(--red);border-radius:9px;padding:11px 10px;text-align:center;">
-        <div style="font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:2px;color:var(--muted);margin-bottom:4px;">부족 품목</div>
-        <div style="font-family:var(--mono);font-size:20px;font-weight:bold;color:var(--red);" id="partSumShort">0</div>
+      <div style="background:var(--card);border:1px solid var(--red);border-radius:9px;padding:12px 6px;min-width:0;text-align:center;">
+        <div class="psum-label">부족 품목</div>
+        <div class="psum-val" style="color:var(--red);" id="partSumShort">0</div>
       </div>
-      <div style="background:var(--card);border:1px solid #5a68c040;border-radius:9px;padding:11px 10px;text-align:center;">
-        <div style="font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:2px;color:var(--muted);margin-bottom:4px;">총 재고금액</div>
-        <div style="font-family:var(--mono);font-size:14px;font-weight:bold;color:var(--amber);" id="partSumTotal">₩0</div>
+      <div style="background:var(--card);border:1px solid #5a68c040;border-radius:9px;padding:12px 6px;min-width:0;text-align:center;">
+        <div class="psum-label">총 재고금액</div>
+        <div class="psum-val psum-cost" style="color:var(--amber);" id="partSumTotal">₩0</div>
       </div>
     </div>
+    <!-- 부족 품목 정리 (항상 표시) -->
+    <div id="partShortList"></div>
     <div class="search-bar-wrap">
       <span class="search-bar-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5"/></svg></span>
       <input class="search-bar" id="partSearch" type="text" placeholder="형번 · 부품명 · 메이커 · 타입 검색..." oninput="onPartSearch()" autocomplete="off">
@@ -1780,7 +1905,12 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
     </div>
     <!-- 타입 필터 -->
     <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;" id="partTypeFilter">
-      <button class="filter-chip active" data-type="ALL" onclick="setPartTypeFilter('ALL')">ALL</button>
+      <button class="filter-chip" data-type="ALL" onclick="setPartTypeFilter('ALL')">ALL</button>
+    </div>
+    <!-- 전체 리스트 : 평소 접힘, 필터 · 검색 · 최근 입고 · 제목을 누르면 펼침 -->
+    <div class="sec-title coll-head" id="partListHead" onclick="togglePartList()">
+      <span class="coll-arrow">▸</span><span id="partListTitle">부품 리스트</span>
+      <span class="coll-meta" id="partListMeta"></span>
     </div>
     <div class="search-result-count" id="partSearchCount"></div>
     <div id="partList"><div class="empty"><span class="empty-icon"></span>등록된 부품 없음</div></div>
@@ -2063,6 +2193,128 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
       </div>
     </div>
     </div>
+  </div>
+</div>
+
+<!-- ══════ 생산 분석 (조립생산현황) ══════ -->
+<div class="page oa" id="page-oee">
+  <div class="sec-title">생산 분석 <button class="rpt-btn" onclick="OA.load(true)">새로고침</button></div>
+  <div id="oaState" style="font-size:12px;color:var(--muted);margin:-6px 0 10px;line-height:1.6;"></div>
+
+  <!-- KPI 카드 -->
+  <div class="analysis-kpi" id="analysisKpi"></div>
+
+  <!-- 기간/품번 선택 -->
+  <div class="period-toggle" style="margin-bottom:16px" id="analysisPeriodToggle">
+    <button class="period-btn active" onclick="OA.setAnalysisPeriod('week',this)">주별</button>
+    <button class="period-btn" onclick="OA.setAnalysisPeriod('month',this)">월별</button>
+    <button class="period-btn" onclick="OA.setAnalysisPeriod('year',this)">연별</button>
+    <button class="period-btn" onclick="OA.setAnalysisPeriod('product',this)">품번별</button>
+  </div>
+
+  <!-- 품번별 검색 (품번별 모드에서만 표시) -->
+  <input type="text" class="field-input" id="analysisProductSearch" placeholder="품번 또는 품명 검색" oninput="OA.renderAnalysis()" style="margin-bottom:16px">
+
+  <!-- 정렬 기준 -->
+  <select class="dash-filter-select" id="analysisSortSelect" onchange="OA.renderAnalysis()">
+    <option value="default">최신순</option>
+    <option value="oee_desc">OEE 높은순</option>
+    <option value="oee_asc">OEE 낮은순</option>
+    <option value="defrate_desc">불량률 높은순</option>
+    <option value="defrate_asc">불량률 낮은순</option>
+    <option value="qty_desc">생산량 많은순</option>
+    <option value="qty_asc">생산량 적은순</option>
+  </select>
+
+  <!-- 차트 -->
+  <div class="form-card" style="margin-bottom:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div style="font-size:16px;font-weight:700;color:var(--accent);letter-spacing:1px" id="analysisChartTitle">OEE 비교</div>
+      <button id="analysisChartToggle" onclick="OA.toggleAnalysisChart()" style="background:var(--bg3);border:1px solid var(--border);border-radius:20px;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:700;padding:5px 12px;cursor:pointer;white-space:nowrap;flex-shrink:0"></button>
+    </div>
+    <div id="analysisChart" style="min-height:80px"></div>
+  </div>
+
+  <!-- 분석 테이블 -->
+  <div class="section-title" style="font-size:16px" id="analysisTableTitle">상세 데이터 <span style="font-size:11px;font-weight:400;color:var(--muted);letter-spacing:0;font-family:var(--sans)">행 클릭 시 상세 분석</span></div>
+  <div class="tbl-scroll">
+    <table class="hist-table">
+      <thead id="analysisTableHead"></thead>
+      <tbody id="analysisTableBody"></tbody>
+    </table>
+  </div>
+  <div id="analysisDrilldown" style="display:none"></div>
+
+  <!-- 고장(수리대기) 분석 -->
+  <div class="form-card" style="margin-top:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <div style="font-size:16px;font-weight:700;color:var(--warn);letter-spacing:1px">고장(수리대기) 분석</div>
+      <button id="downtimeToggle" onclick="OA.toggleDowntimePanel()" style="background:var(--bg3);border:1px solid var(--border);border-radius:20px;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:700;padding:5px 12px;cursor:pointer;white-space:nowrap;flex-shrink:0"></button>
+    </div>
+    <div id="downtimeBody">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px">
+        <input type="month" id="downtimeMonth" class="field-input" style="width:auto;padding:6px 10px;font-size:12px" onchange="OA.renderDowntimeAnalysis()">
+        <div class="period-toggle" id="downtimeViewBtns" style="margin-bottom:0;flex:0 1 auto">
+          <button class="period-btn" data-view="fault" onclick="OA.setDowntimeView(false)" style="padding:5px 12px">고장 라인만</button>
+          <button class="period-btn" data-view="all" onclick="OA.setDowntimeView(true)" style="padding:5px 12px">전체 라인</button>
+        </div>
+      </div>
+      <div class="tbl-scroll">
+        <table class="hist-table">
+          <thead><tr><th>라인</th><th>고장 횟수</th><th>총 정지(분)</th><th>평균 수리시간 (MTTR)</th><th>평균 고장간격 (MTBF)</th></tr></thead>
+          <tbody id="downtimeTableBody"></tbody>
+        </table>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin:4px 0 12px">※ 라인을 누르면 그 라인의 고장 이력이 팝업으로 열립니다 · MTBF = 해당 월 실적 가동시간 합계 ÷ 고장 횟수 · 진행 중인 고장은 현재까지 시간으로 계산</div>
+      <details id="downtimeAllDetails" ontoggle="OA.setDowntimeListOpen(this.open)">
+        <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--muted);padding:6px 2px" id="downtimeAllSummary">이 달 전체 고장 이력 (최근순)</summary>
+        <div id="downtimeEventList"></div>
+      </details>
+    </div>
+  </div>
+
+  <!-- 라인 캐파 분석 -->
+  <div class="form-card" style="margin-top:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <div style="font-size:16px;font-weight:700;color:var(--accent);letter-spacing:1px">라인 캐파 분석</div>
+      <button id="lineCapaToggle" onclick="OA.toggleLineCapaPanel()" style="background:var(--bg3);border:1px solid var(--border);border-radius:20px;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:700;padding:5px 12px;cursor:pointer;white-space:nowrap;flex-shrink:0"></button>
+    </div>
+    <div id="lineCapaBody">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+        <input type="month" id="lineCapaMonth" class="field-input" style="width:auto;padding:6px 10px;font-size:12px" onchange="OA.renderLineCapaAnalysis()">
+        <select id="lineCapaBasisSelect" class="field-input" style="width:auto;padding:6px 10px;font-size:12px" onchange="OA.renderLineCapaAnalysis()">
+          <option value="20">20일 기준</option>
+          <option value="25" selected>25일 기준</option>
+          <option value="30">30일 기준</option>
+        </select>
+        <select id="lineCapaSortSelect" class="field-input" style="width:auto;padding:6px 10px;font-size:12px" onchange="OA.renderLineCapaAnalysis()">
+          <option value="default">라인순</option>
+          <option value="count_desc" selected>가동횟수 많은순</option>
+          <option value="count_asc">가동횟수 적은순</option>
+          <option value="qty_desc">생산량 많은순</option>
+          <option value="qty_asc">생산량 적은순</option>
+          <option value="capa_desc">캐파가동률 높은순</option>
+          <option value="capa_asc">캐파가동률 낮은순</option>
+        </select>
+      </div>
+      <div class="tbl-scroll">
+        <table class="hist-table">
+          <thead>
+            <tr><th>라인</th><th>담당품번</th><th>가동횟수</th><th>총가동(분)</th><th>실생산량</th><th>이론캐파</th><th>캐파가동률</th><th id="lineCapaBasisHead">가동률</th><th>OEE</th></tr>
+          </thead>
+          <tbody id="lineCapaTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ 업무 KPI ══════ -->
+<div class="page" id="page-kpi">
+  <div class="sec" style="margin-top:4px;">
+    <div class="sec-title">업무 KPI <button class="rpt-btn" onclick="openWkEdit()">＋ 추가</button><button class="rpt-btn" style="margin-left:0;" onclick="exportKpiXLSX()">Excel</button></div>
+    <div id="wkYears" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"></div>
+    <div id="wkContent"></div>
   </div>
 </div>
 
@@ -2701,7 +2953,7 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
     </div>
     <div class="frow">
       <div class="field"><label class="flabel">설치일</label><input class="finput" id="eEqInstall" type="date"></div>
-      <div class="field"><label class="flabel">점검주기(일)</label><input class="finput" id="eEqCycle" type="number" min="1"><label style="display:flex;align-items:center;gap:6px;margin-top:6px;cursor:pointer;user-select:none;"><input type="checkbox" id="eEqInspOn" checked style="width:16px;height:16px;accent-color:var(--green);cursor:pointer;flex-shrink:0;"><span style="font-size:12px;color:var(--muted2);">연간 점검 계획 적용</span></label></div>
+      <div class="field"><label class="flabel">점검주기(일)</label><input class="finput" id="eEqCycle" type="number" min="1"><label style="display:flex;align-items:center;gap:6px;margin-top:6px;cursor:pointer;user-select:none;"><input type="checkbox" id="eEqInspOn" checked onchange="syncInspOff('eEq',true)" style="width:16px;height:16px;accent-color:var(--green);cursor:pointer;flex-shrink:0;"><span style="font-size:12px;color:var(--muted2);">연간 점검 계획 적용</span></label><div id="eEqInspOffWrap" style="display:none;margin-top:6px;"><label class="flabel" for="eEqInspOffFrom">제외 시작 연도</label><input class="finput" id="eEqInspOffFrom" type="number" min="2000" max="2100" step="1" placeholder="예) 2028" inputmode="numeric"><div style="font-size:11px;color:var(--muted);line-height:1.4;margin-top:4px;">이 연도부터 계획표에서 제외 · 이전 연도는 유지</div></div></div>
     </div>
     <div class="frow">
       <div class="field"><label class="flabel">일 가동시간(h)</label><input class="finput" id="eEqDailyH" type="number" placeholder="24" min="1" max="24" step="0.5"></div>
@@ -3059,6 +3311,40 @@ body.light .ac-item.ac-active{background:#f3f4f6;color:var(--amber);}
 </div>
 
 <!-- 프로젝트 등록/수정 -->
+<div class="modal-bg oa" id="downtimeLineModal" onclick="if(event.target===this)OA.closeDowntimeLineModal()">
+  <div class="modal">
+    <div class="modal-title"><span id="downtimeLineModalTitle">고장 이력</span> <button class="modal-close" onclick="OA.closeDowntimeLineModal()">✕</button></div>
+    <div id="downtimeLineModalSummary" style="font-size:12px;color:var(--muted);margin-bottom:8px"></div>
+    <div id="downtimeLineModalList" style="max-height:65vh;overflow-y:auto"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="wkModal" onclick="closeModal('wkModal',event)">
+  <div class="modal">
+    <div class="modal-title"><span id="wkModalTitle">KPI 추가</span> <button class="modal-close" onclick="closeModal('wkModal')">✕</button></div>
+    <div class="field"><label class="flabel">KPI 이름 *</label><input class="finput" id="wkName" placeholder="예) A라인 C/T 단축률" autocomplete="off"></div>
+    <div class="frow">
+      <div class="field"><label class="flabel">업무 구분</label><div class="fselect-w"><select class="fselect" id="wkCat"></select></div></div>
+      <div class="field"><label class="flabel">실적 집계</label><div class="fselect-w"><select class="fselect" id="wkSrc" onchange="wkSrcChange()"></select></div></div>
+    </div>
+    <div id="wkManual">
+      <div class="frow">
+        <div class="field"><label class="flabel">단위</label><input class="finput" id="wkUnitIn" placeholder="예) %, 건, 초" autocomplete="off"></div>
+        <div class="field"><label class="flabel">방향</label><div class="fselect-w"><select class="fselect" id="wkDir"><option value="up">높을수록 좋음</option><option value="down">낮을수록 좋음</option></select></div></div>
+      </div>
+      <div class="field"><label class="flabel">연 실적 계산</label><div class="fselect-w"><select class="fselect" id="wkAgg"></select></div></div>
+    </div>
+    <div class="frow">
+      <div class="field"><label class="flabel">연 목표</label><input class="finput" id="wkTargetIn" type="number" inputmode="decimal" step="any"></div>
+      <div class="field"><label class="flabel">가중치 (%)</label><input class="finput" id="wkWeight" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="선택"></div>
+    </div>
+    <div class="field" id="wkBaseWrap"><label class="flabel">작년 실적 (선택)</label><input class="finput" id="wkBase" type="number" inputmode="decimal" step="any"></div>
+    <div class="field"><label class="flabel">메모</label><textarea class="ftextarea" id="wkNote" placeholder="산출 기준, 추진 내용 등"></textarea></div>
+    <button class="btn-primary" onclick="saveWk()">저장</button>
+    <button class="btn-red" id="wkDelBtn" onclick="deleteWk()">삭제</button>
+  </div>
+</div>
+
 <div class="modal-bg" id="projModal" onclick="closeModal('projModal',event)">
   <div class="modal">
     <div class="modal-title"><span id="projModalTitle">프로젝트 등록</span> <button class="modal-close" onclick="closeModal('projModal')">✕</button></div>
@@ -3233,6 +3519,7 @@ if(!db.maintTypes) db.maintTypes=[];
 if(!db.eqStatuses) db.eqStatuses=[];   // 사용자가 추가한 장비 사용 여부(상태)
 if(!db.capas) db.capas=[];
 if(!db.projects) db.projects=[];
+if(!db.workKpis) db.workKpis=[];   // 업무 KPI (생산기술 연간 KPI)
 if(!db.kpiTargets) db.kpiTargets={};   // 연간 KPI 목표 {연도:{mtbf,mttr,mtbm,avail,fails,cost}}
 function save(){
   localStorage.setItem('mms_v1',JSON.stringify(db));
@@ -3245,12 +3532,14 @@ let _gotoTabFromPop=false;
 function gotoTab(n){
   // 탭 이동 시 알림 패널 닫기
   document.getElementById('alarmPanel')?.classList.remove('open');
-  ['eq','maint','parts','calib','stats','insp','annual','bom','event','capa','conv','cyl','share','req'].forEach(t=>{
+  ['eq','maint','parts','calib','stats','oee','kpi','insp','annual','bom','event','capa','conv','cyl','share','req'].forEach(t=>{
     document.getElementById('page-'+t).classList.toggle('active',t===n);
     document.getElementById('tab-'+t).classList.toggle('active',t===n);
   });
   if(n==='maint'){populateEqSelects();populatePartSelect();}
   if(n==='stats') renderStats();
+  if(n==='oee')   OA.show();
+  if(n==='kpi')   {renderWorkKpi();wkLoadOee();}
   if(n==='insp')  renderInsp();
   if(n==='annual') renderAnnualPlan();
   if(n==='parts') renderParts();
@@ -3783,6 +4072,8 @@ function goEventWithHighlight(id){
 }
 function goPartWithHighlight(id){
   gotoTab('parts');
+  if(partView==='inbound') togglePartView();
+  partListOpen=false;   // 이미 펼쳐져 있어도 접히지 않고 전체로 열리게
   clearPartSearch();
   setPartTypeFilter('ALL');
   setTimeout(()=>{
@@ -3902,6 +4193,30 @@ function checkAlarms(){
 // ══════ 장비 검색 ══════
 let eqSearchQ = '';
 let eqStatusFilter = 'ALL';
+const eqFlagFilter = {insp:'', stat:''};   // 연간점검 · 통계 필터 : '' 전체 / 'on' 적용 / 'off' 제외
+function toggleEqFlagFilter(kind,val){
+  eqFlagFilter[kind] = eqFlagFilter[kind]===val ? '' : val;
+  syncEqFilterChips();
+  renderEqList();
+}
+// ALL 은 상태 · 연간점검 · 통계 필터가 모두 없을 때만 켜짐
+function eqStatusChipOn(t){return eqStatusFilter===t&&(t!=='ALL'||!eqFlagLabel());}
+function syncEqFilterChips(){
+  document.querySelectorAll('#eqStatusFilter .filter-chip').forEach(c=>{
+    c.classList.toggle('active', eqStatusChipOn(c.dataset.status));
+  });
+  document.querySelectorAll('#eqFlagFilter .filter-chip').forEach(c=>{
+    c.classList.toggle('active', eqFlagFilter[c.dataset.kind]===c.dataset.val);
+  });
+}
+function eqFlagMatch(eq){
+  return (!eqFlagFilter.insp||annualPlanOn(eq)===(eqFlagFilter.insp==='on'))
+    &&(!eqFlagFilter.stat||statOnOf(eq)===(eqFlagFilter.stat==='on'));
+}
+function eqFlagLabel(){
+  return [eqFlagFilter.insp&&'연간점검 '+(eqFlagFilter.insp==='on'?'대상':'제외'),
+    eqFlagFilter.stat&&'통계 '+(eqFlagFilter.stat==='on'?'적용':'제외')].filter(Boolean).join(' · ');
+}
 
 function onEqSearch(){
   eqSearchQ = document.getElementById('eqSearch').value.trim();
@@ -3916,9 +4231,8 @@ function clearEqSearch(){
 }
 function setEqStatusFilter(status){
   eqStatusFilter = status;
-  document.querySelectorAll('#eqStatusFilter .filter-chip').forEach(c=>{
-    c.classList.toggle('active', c.dataset.status === status);
-  });
+  if(status==='ALL') eqFlagFilter.insp=eqFlagFilter.stat='';   // ALL : 모든 필터 해제
+  syncEqFilterChips();
   renderEqList();
 }
 
@@ -3981,6 +4295,7 @@ function onEqStatusSelectChange(sel){
   if(toEol||fromEol){
     const pre=sel.id==='eEqStatus'?'eEq':'eq';
     ['StatOn','InspOn'].forEach(k=>{const c=document.getElementById(pre+k);if(c) c.checked=!toEol;});
+    syncInspOff(pre,true);
     if(toEol) toast('단종 — 통계 계산 · 연간 점검 계획에서 제외됩니다');
   }
   sel.dataset.prev = sel.value;
@@ -3995,7 +4310,7 @@ function renderAllEqStatusUI(){
   if(eqStatusFilter!=='ALL' && !list.includes(eqStatusFilter)) eqStatusFilter='ALL';
   const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
   const escJs=s=>String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
-  wrap.innerHTML=['ALL',...list].map(t=>`<button class="filter-chip${eqStatusFilter===t?' active':''}" data-status="${esc(t)}" onclick="setEqStatusFilter('${escJs(t)}')">${esc(t)}</button>`).join('');
+  wrap.innerHTML=['ALL',...list].map(t=>`<button class="filter-chip${eqStatusChipOn(t)?' active':''}" data-status="${esc(t)}" onclick="setEqStatusFilter('${escJs(t)}')">${esc(t)}</button>`).join('');
 }
 // 연간 점검 계획 대상 : 점검주기 있음 · 고장/단종 아님 · '연간 점검 계획 적용' 체크
 // MTBF · 통계 계산 대상 : '통계 계산 적용' 체크된 장비 (예전 장비는 적용) · 장비가 지워진 기록은 그대로 포함
@@ -4005,7 +4320,31 @@ function inspOnOf(e){return e.inspOn!=null?e.inspOn!==false:e.status!=='단종';
 function statEq(e){return !e||statOnOf(e);}
 function statEqs(){return db.eqs.filter(statEq);}
 function statMaints(){return db.maints.filter(m=>statEq(db.eqs.find(e=>e.id===m.eqId)));}
-function annualPlanEqs(){return db.eqs.filter(e=>e.cycle&&e.status!=='단종'&&e.status!=='고장'&&e.inspOn!==false);}
+// 제외 시작 연도(inspOffFrom)가 있으면 그 전 연도까지는 계획 대상 (단종 포함), 없으면 바로 제외
+function inspOffIn(e,year){return e.inspOn===false&&!!e.inspOffFrom&&year>=e.inspOffFrom;}
+function annualPlanOn(e,year=new Date().getFullYear()){
+  if(!e.cycle||e.status==='고장') return false;
+  if(e.inspOn===false) return !!e.inspOffFrom&&year<e.inspOffFrom;
+  return e.status!=='단종';
+}
+// 입력칸 : 체크 해제 시에만 표시, 새로 해제하면 올해를 기본값으로
+function syncInspOff(pre,fill){
+  const on=document.getElementById(pre+'InspOn').checked, inp=document.getElementById(pre+'InspOffFrom');
+  document.getElementById(pre+'InspOffWrap').style.display=on?'none':'block';
+  if(on) inp.value='';
+  else if(fill&&!inp.value) inp.value=new Date().getFullYear();
+}
+function readInspOff(pre){
+  if(document.getElementById(pre+'InspOn').checked) return null;
+  const y=parseInt(document.getElementById(pre+'InspOffFrom').value);
+  return y>=2000&&y<=2100?y:null;
+}
+// 지난 연도는 지금 제외된 장비라도 그 해 점검 기록이 있으면 표시 · 제외 시작 연도를 지정했으면 그 연도부터는 숨김 (제외 설정이 과거 이력을 숨기지 않도록)
+function annualPlanEqs(year){
+  const past=year<new Date().getFullYear();
+  return db.eqs.filter(e=>annualPlanOn(e,year)
+    ||(past&&e.cycle&&!inspOffIn(e,year)&&db.insps.some(d=>d.eqId==e.id&&String(d.date||'').startsWith(year+'-'))));
+}
 
 // ══════ 부품 검색 ══════
 let partSearchQ = '';
@@ -4029,12 +4368,40 @@ function togglePartView(){
   document.getElementById('partViewBtn').textContent = partView==='stock' ? '최근 입고' : '재고 현황';
   renderParts();
 }
+// 부품 리스트 펼침 : 필터 · 제목으로 열거나, 검색 중 · 최근 입고 보기일 때
+let partListOpen = false;
+function partListShown(){return partListOpen||!!partSearchQ||partView==='inbound';}
 function setPartTypeFilter(type){
-  partTypeFilter = type;
-  document.querySelectorAll('#partTypeFilter .filter-chip').forEach(c=>{
-    c.classList.toggle('active', c.dataset.type === type);
-  });
+  // 켜져 있는 필터를 다시 누르면 접기
+  if(partListOpen && partTypeFilter===type){ partListOpen=false; partTypeFilter='ALL'; }
+  else { partListOpen=true; partTypeFilter=type; }
   renderParts();
+}
+function togglePartList(){
+  if(!partListShown()){ partListOpen=true; renderParts(); return; }
+  // 접기 : 필터 · 검색 · 최근 입고 보기도 함께 해제
+  partListOpen=false; partTypeFilter='ALL';
+  if(partView==='inbound') togglePartView();
+  clearPartSearch();
+}
+// 부족 품목 (재고 ≤ 안전재고) : 재고 없음 → 부족 수량 많은 순
+const PART_SHORT_TOP = 5;
+let partShortAll = false;   // 더 보기로 전체 펼침
+function togglePartShort(){
+  partShortAll=!partShortAll;
+  document.getElementById('partShortList').innerHTML=partShortHtml();
+}
+function partShortHtml(){
+  const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const list=db.parts.filter(p=>p.qty<=p.safe)
+    .sort((a,b)=>(a.qty>0)-(b.qty>0)||(b.safe-b.qty)-(a.safe-a.qty)||(a.name||'').localeCompare(b.name||'','ko'));
+  if(!list.length) return '';
+  return `<div class="pshort"><div class="pshort-title">부족 품목 <span style="color:var(--red);">${list.length}</span></div>
+    <div class="pshort-row h"><span>부품명</span><span class="n">현재</span><span class="n">안전</span><span class="n">부족</span><span></span></div>`
+    +(partShortAll?list:list.slice(0,PART_SHORT_TOP)).map(p=>`<div class="pshort-row"><div><div class="pshort-name">${esc(p.name)}</div><div class="pshort-pn">[${esc(p.pn)}] ${esc([p.maker,p.type].filter(Boolean).join(' · '))}</div></div>
+      <span class="n" style="color:var(--red);font-weight:700;">${p.qty}</span><span class="n">${p.safe}</span><span class="n" style="font-weight:700;">${p.safe-p.qty||'—'}</span>
+      <button class="btn-sm bsm-g" style="padding:7px 10px;" onclick="openInbound(${db.parts.indexOf(p)})">입고</button></div>`).join('')
+    +(list.length>PART_SHORT_TOP?`<button class="pshort-more" onclick="togglePartShort()">${partShortAll?'접기 ▴':`더 보기 (${list.length-PART_SHORT_TOP}건) ▾`}</button>`:'')+'</div>';
 }
 
 // ══════ 부품 타입 (사용자 추가 가능) ══════
@@ -4085,8 +4452,8 @@ function renderPartTypeFilterChips(){
   if(!wrap) return;
   const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
   const escJs=s=>String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-  const chips=[`<button class="filter-chip${partTypeFilter==='ALL'?' active':''}" data-type="ALL" onclick="setPartTypeFilter('ALL')">ALL</button>`]
-    .concat(getPartTypes().map(t=>`<button class="filter-chip${partTypeFilter===t?' active':''}" data-type="${esc(t)}" onclick="setPartTypeFilter('${escJs(t)}')">${esc(t)}</button>`));
+  const chips=[`<button class="filter-chip${partListShown()&&partTypeFilter==='ALL'?' active':''}" data-type="ALL" onclick="setPartTypeFilter('ALL')">ALL</button>`]
+    .concat(getPartTypes().map(t=>`<button class="filter-chip${partListShown()&&partTypeFilter===t?' active':''}" data-type="${esc(t)}" onclick="setPartTypeFilter('${escJs(t)}')">${esc(t)}</button>`));
   wrap.innerHTML = chips.join('');
 }
 
@@ -4432,6 +4799,7 @@ async function registerEq(){
     loc:document.getElementById('eqLoc').value.trim(),
     cycle:parseInt(document.getElementById('eqInspCycle').value)||0,
     inspOn:document.getElementById('eqInspOn').checked,
+    inspOffFrom:readInspOff('eq'),
     statOn:document.getElementById('eqStatOn').checked,
     dailyH:Math.min(parseFloat(document.getElementById('eqDailyH').value)||24,24),
     workDays:Math.min(parseInt(document.getElementById('eqWorkDays').value)||0,31),
@@ -4455,7 +4823,7 @@ function clearEqForm(){
   });
   const pw=document.getElementById('eqPower');if(pw)pw.value='';
   const st=document.getElementById('eqStatus');if(st){st.value='정상';st.dataset.prev='정상';}
-  const io=document.getElementById('eqInspOn');if(io)io.checked=true;
+  const io=document.getElementById('eqInspOn');if(io){io.checked=true;syncInspOff('eq');}
   const so=document.getElementById('eqStatOn');if(so)so.checked=true;
   _eqPhotoNew=[];renderEqPhotoPreview('new');
   ['S','A','B','C'].forEach(g=>{
@@ -4463,15 +4831,28 @@ function clearEqForm(){
     const c=document.getElementById('cbtn-'+g);if(c)c.className='grade-btn';
   });
 }
+// 목록 위 합계 : 현재 필터 · 검색 결과 기준 (고장 · 비용은 전체 기간 누적)
+function eqSummaryHtml(list){
+  const ids=new Set(list.map(e=>e.id)), maints=db.maints.filter(m=>ids.has(m.eqId));
+  const cost=maints.reduce((s,m)=>s+(m.partCost||0),0), fails=maints.filter(m=>m.type==='고장').length;
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const tile=(l,v,c,cls='')=>`<div class="eq-stat"><div class="eq-stat-label" style="letter-spacing:0;">${l}</div><div class="eq-stat-val eq-sum-val${cls}" style="color:var(--${c});">${v}</div></div>`;
+  const item=(l,n)=>`<div class="annual-stat"><span style="color:var(--muted2);">${esc(l)}</span><span style="font-weight:700;">${n}대</span></div>`;
+  const sts=getEqStatuses().map(t=>[t,list.filter(e=>(e.status||'정상')===t).length]).filter(x=>x[1]);
+  return `<div class="eq-stat-row" style="margin-bottom:8px;">${tile('장비 합계',list.length+'대','green')}${tile('누적 고장',fails+'건','red')}${tile('누적 부품비',fmtCost(cost),'blue',' eq-sum-cost')}</div>
+    <div class="annual-stat-row" style="margin-bottom:8px;">${sts.map(x=>item(...x)).join('')}${item('연간점검 대상',list.filter(e=>annualPlanOn(e)).length)}${item('통계 적용',list.filter(statOnOf).length)}</div>`;
+}
 function renderEqList(){
   renderAllEqStatusUI();
+  const sumEl=document.getElementById('eqSummary');
+  if(sumEl&&!db.eqs.length) sumEl.innerHTML='';
   const el=document.getElementById('eqList');
   const cntEl=document.getElementById('eqSearchCount');
   if(!db.eqs.length){el.innerHTML='<div class="empty"><span class="empty-icon"></span>등록된 장비 없음</div>';if(cntEl)cntEl.innerHTML='';return;}
   const q=(eqSearchQ||'').toLowerCase();
   const filtered=db.eqs.filter(eq=>{
     const mStatus=eqStatusFilter==='ALL'||(eq.status||'정상')===eqStatusFilter;
-    if(!mStatus) return false;
+    if(!mStatus||!eqFlagMatch(eq)) return false;
     if(!q) return true;
     return (eq.name||'').toLowerCase().includes(q)||
            (eq.serial||'').toLowerCase().includes(q)||
@@ -4482,8 +4863,9 @@ function renderEqList(){
            (eq.power||'').toLowerCase().includes(q);
   });
   filtered.sort((a,b)=>(a.name||'').localeCompare(b.name||'','ko'));
-  if(cntEl) cntEl.innerHTML = (q||eqStatusFilter!=='ALL') ? `검색결과 <span>${filtered.length}</span> / ${db.eqs.length}건` : `전체 <span>${db.eqs.length}</span>건`;
-  if(!filtered.length){el.innerHTML='<div class="empty"><span class="empty-icon"></span>"'+q+'" 검색 결과 없음</div>';return;}
+  if(sumEl) sumEl.innerHTML=eqSummaryHtml(filtered);
+  if(cntEl) cntEl.innerHTML = (q||eqStatusFilter!=='ALL'||eqFlagLabel()) ? `검색결과 <span>${filtered.length}</span> / ${db.eqs.length}건` : `전체 <span>${db.eqs.length}</span>건`;
+  if(!filtered.length){el.innerHTML='<div class="empty"><span class="empty-icon"></span>'+(q?'"'+q+'" 검색 결과 없음':'해당 조건의 장비 없음')+'</div>';return;}
   el.innerHTML=filtered.map((eq,fi)=>{
     const i=db.eqs.indexOf(eq);
     const maints=db.maints.filter(m=>m.eqId===eq.id);
@@ -4532,7 +4914,7 @@ function renderEqList(){
           <div class="eq-meta">
             ${eq.loc?`<span class="badge badge-gray">${hlText(eq.loc,eqSearchQ)}</span>`:''}
             ${eqStatusBadge(eq.status)}
-            ${eq.cycle&&eq.inspOn===false?`<span class="badge badge-gray">연간점검 미적용</span>`:''}
+            ${eq.cycle&&eq.inspOn===false?`<span class="badge badge-gray">${eq.inspOffFrom?`연간점검 ${eq.inspOffFrom}년부터 제외`:'연간점검 미적용'}</span>`:''}
             ${!statOnOf(eq)?`<span class="badge badge-gray">통계 제외</span>`:''}
             ${eq.power?`<span class="badge badge-amber">${eq.power}</span>`:''}
             ${eq.airPres?`<span class="badge badge-blue" style="background:#5a68c018;border-color:#5a68c030;color:var(--blue);">${eq.airPres}MPa</span>`:''}
@@ -4643,8 +5025,10 @@ function toggleEq(i){
   if(card) card.classList.toggle('expanded',isOpen);
   if(chev) chev.style.transform=isOpen?'rotate(180deg)':'rotate(0deg)';
 }
+function openMaintReg(){if(!statsPanelOpen.maintReg) toggleStatsPanel('maintReg');}
 function goMaintWithEq(eqId){
   gotoTab('maint');
+  openMaintReg();
   setTimeout(()=>{
     document.getElementById('mEq').value=eqId;
     const eq=db.eqs.find(e=>e.id===eqId);
@@ -4676,6 +5060,8 @@ function openEqEdit(i){
   document.getElementById('eEqWorkDays').value=eq.workDays||'';
   renderEqStatusSelect('eEqStatus', eq.status||'정상');
   document.getElementById('eEqInspOn').checked=inspOnOf(eq);
+  document.getElementById('eEqInspOffFrom').value=eq.inspOffFrom||'';
+  syncInspOff('eEq');
   document.getElementById('eEqStatOn').checked=statOnOf(eq);
   document.getElementById('eEqMemo').value=eq.memo||'';
   // 전기
@@ -4712,6 +5098,7 @@ async function saveEqEdit(){
     loc:document.getElementById('eEqLoc').value.trim(),
     cycle:parseInt(document.getElementById('eEqCycle').value)||0,
     inspOn:document.getElementById('eEqInspOn').checked,
+    inspOffFrom:readInspOff('eEq'),
     statOn:document.getElementById('eEqStatOn').checked,
     dailyH:Math.min(parseFloat(document.getElementById('eEqDailyH').value)||24,24),
     workDays:Math.min(parseInt(document.getElementById('eEqWorkDays').value)||0,31),
@@ -4724,10 +5111,12 @@ async function saveEqEdit(){
   };
   save();closeModal('eqModal');
   // 현재 목록(검색 · 상태 필터 · 이름순)에서 바로 아래 카드를 다음 수정 대상으로 표시
+  // 수정한 장비가 필터 조건에서 빠져 목록에서 사라지면, 수정 전 목록의 다음 장비로
+  const cardNext=()=>{const c=document.getElementById('eq-card-'+eqEditIdx);return c&&(c.nextElementSibling?parseInt(c.nextElementSibling.id.replace('eq-card-','')):-1);};
+  const oldNext=cardNext();
   eqNextId=null;
   renderEqList();
-  const nextCard=document.getElementById('eq-card-'+eqEditIdx)?.nextElementSibling;
-  const nextIdx=nextCard?parseInt(nextCard.id.replace('eq-card-','')):-1;
+  const nextIdx=cardNext()??oldNext??-1;
   if(nextIdx>=0&&db.eqs[nextIdx]) eqNextId=db.eqs[nextIdx].id;
   renderEqList();populateEqSelects();
   if(nextIdx>=0){
@@ -4998,6 +5387,15 @@ function mFilterEqAcPick(eqId,eqName){
   document.getElementById('ac-mFilterEqInput').classList.remove('open');
   renderMaintLog();
 }
+// 연도 카드 : 평소 모두 접힘, 펼친 연도는 수정 · 삭제 · 동기화 후에도 유지
+const maintYearOpen=new Set();
+function toggleMaintYear(hd,year){
+  const open=!maintYearOpen.has(year);
+  if(open) maintYearOpen.add(year); else maintYearOpen.delete(year);
+  hd.classList.toggle('open',open);
+  hd.nextElementSibling.classList.toggle('open',open);
+  hd.querySelector('.y-arr').textContent=open?'▾':'▸';
+}
 function renderMaintLog(){
   renderAllMaintTypeUI();
   const el=document.getElementById('maintLog');
@@ -5016,8 +5414,8 @@ function renderMaintLog(){
     (byYear[y]=byYear[y]||[]).push(m);
   });
   const years=Object.keys(byYear).sort((a,b)=>b.localeCompare(a));
-  el.innerHTML=years.map((year,yi)=>{
-    const isOpen=yi===0;
+  el.innerHTML=years.map(year=>{
+    const isOpen=maintYearOpen.has(year);
     const items=byYear[year].map(m=>{
       const realIdx=db.maints.indexOf(m);
       const typeColor={'고장':'r','프로그램':'b','기구부':'a','개선':'g','청소':'p','작업자교육':'c'}[m.type]||'';
@@ -5058,10 +5456,11 @@ function renderMaintLog(){
       </div>`;
     }).join('');
     return `<div class="mlog-year-group">
-      <div class="mlog-year-hd${isOpen?' open':''}" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open');this.querySelector('.y-arr').textContent=this.classList.contains('open')?'▾':'▸';">
+      <div class="mlog-year-hd${isOpen?' open':''}" onclick="toggleMaintYear(this,'${year}')">
         <div class="mlog-year-hd-left">
           <span class="y-label">${year}년</span>
-          <span class="y-count">${byYear[year].length}건</span>
+          <span class="y-count">정비 건수 <b style="color:var(--text);">${byYear[year].length}건</b></span>
+          <span class="y-count">부품 비용 <b style="color:var(--green);">${fmtCost(maintCostSum(byYear[year]))}</b></span>
         </div>
         <span class="y-arr">${isOpen?'▾':'▸'}</span>
       </div>
@@ -5114,6 +5513,16 @@ function renderParts(){
   if(sumCount) sumCount.textContent=db.parts.length;
   if(sumShort) sumShort.textContent=shortCount;
   if(sumTotal) sumTotal.textContent=fmtCost(totalValue);
+
+  const shortEl=document.getElementById('partShortList');
+  if(shortEl) shortEl.innerHTML=partShortHtml();
+  const shown=partListShown();
+  document.getElementById('partListHead').classList.toggle('open',shown);
+  document.getElementById('partListTitle').textContent=partView==='inbound'?'최근 입고':'부품 리스트';
+  document.getElementById('partListMeta').textContent=shown?'':`${db.parts.length}건 · 눌러서 펼치기`;
+  el.style.display=shown?'':'none';
+  if(cntEl) cntEl.style.display=shown?'':'none';
+  if(!shown){el.innerHTML='';return;}
 
   if(partView==='inbound'){renderRecentInbounds(el,cntEl);return;}
   if(!db.parts.length){el.innerHTML='<div class="empty"><span class="empty-icon"></span>등록된 부품 없음</div>';if(cntEl)cntEl.innerHTML='';return;}
@@ -5965,21 +6374,30 @@ const KPI_DEFS=[
   {k:'mtbm', l:'MTBM',    sub:'평균 정비 간격',     u:'h', hi:true,  dec:0},
   {k:'avail',l:'가동률',  sub:'고장 정지 제외',     u:'%', hi:true,  dec:2},
   {k:'fails',l:'고장 건수',sub:'연간',              u:'건',hi:false, dec:0, count:true},
-  {k:'cost', l:'정비비용',sub:'부품비 연간',        u:'원',hi:false, dec:0, count:true},
+  {k:'cost', l:'정비비용',sub:'부품비 연간 · 전체 장비',      u:'원',hi:false, dec:0, count:true},
 ];
 // 등급 : 목표 달성률 (목표가 없으면 전년 대비) — 낮을수록 좋은 지표는 목표 ÷ 실적, 가동률은 비가동률 기준
 const KPI_GRADES=[{min:110,t:'우수',c:'g'},{min:100,t:'양호',c:'b'},{min:90,t:'보통',c:'a'},{min:-Infinity,t:'미흡',c:'r'}];
-const KPI_STEP=0.05;   // 내년 추천 : 올해 실적에서 5% 개선
+const KPI_STEP=0.05;        // 목표 추천 : 전년 실적에서 5% 개선
+// 매달 조금씩 줄여 12월에 전년의 몇 배까지 내릴지 : MTTR 70% · 정비비용 50% (전년 월평균 대비)
+const KPI_DEC={mttr:0.7,cost:0.5};
+// 연 목표 = 월 목표 평균(비용은 합계) — kpiMonthTargets 의 기울기에서 12월 값이 위 비율이 되는 개선율
+const kpiStep=def=>KPI_DEC[def.k]?(1-KPI_DEC[def.k])*12/23:KPI_STEP;
+const kpiStepTxt=(def,y)=>KPI_DEC[def.k]?`매달 조금씩 줄여 12월에 ${y} ${def.k==='cost'?'월평균':'실적'}의 ${Math.round(KPI_DEC[def.k]*100)}% 도달`:`${y} 실적에서 ${KPI_STEP*100}% 개선`;
+const KPI_DEC_NOTE=`MTTR · 정비비용은 매달 조금씩 줄여 12월에 전년의 ${KPI_DEC.mttr*100}% · ${KPI_DEC.cost*100}%`;
 let kpiYearSel=null, _kpiRecs=null;
 
 // 연간 실적 : 전체 장비 합산 — MTBF = (가동시간 합 − 고장 정지시간) ÷ 고장 건수
-function kpiYearActual(year){
-  const today=localToday(), cy=+today.slice(0,4), ys=year+'-01-01';
+// month(1~12)를 주면 같은 산식으로 그 달만 계산
+function kpiYearActual(year,month){
+  const mm=month?String(month).padStart(2,'0'):'', last=month?`${year}-${mm}-${new Date(year,month,0).getDate()}`:year+'-12-31';
+  const today=localToday(), cy=+today.slice(0,4), ys=month?`${year}-${mm}-01`:year+'-01-01';
   if(ys>today) return null;
-  const ye=year+'-12-31'>today?today:year+'-12-31';
+  const ye=last>today?today:last;
   const getD=m=>(m.start?m.start.slice(0,10):null)||m.date;
-  const ms=statMaints().filter(m=>{const d=getD(m);return d&&d>=ys&&d<=ye;});
-  if(!ms.length&&year<cy) return null;   // 기록 없는 지난 연도
+  const inY=m=>{const d=getD(m);return d&&d>=ys&&d<=ye;};
+  const ms=statMaints().filter(inY), msAll=db.maints.filter(inY);   // 비용만 통계 제외 장비까지 전체 (정비 탭 금액과 일치)
+  if(!msAll.length&&year<cy&&!month) return null;   // 기록 없는 지난 연도
   const failList=ms.filter(m=>m.type==='고장');
   // 가동시간 : 그 해에 설치돼 있던 장비 (단종 장비는 그 해 정비 기록이 있을 때만)
   let opH=0;
@@ -5992,7 +6410,7 @@ function kpiYearActual(year){
   const failDown=dur(failList), allDown=dur(ms), timed=failList.filter(m=>maintHours(m)>0);
   const days=Math.round((new Date(ye)-new Date(ys))/86400000)+1;
   const yearDays=new Date(year,1,29).getDate()===29?366:365, k=yearDays/days;
-  const cost=maintCostSum(ms);
+  const cost=maintCostSum(msAll);
   return {year,days,yearDays,partial:days<yearDays,opH,ms,failList,failDown,timed:timed.length,
     mtbf:failList.length&&opH>0?Math.max(opH-failDown,0)/failList.length:null,
     mtbm:ms.length&&opH>0?Math.max(opH-allDown,0)/ms.length:null,
@@ -6034,9 +6452,9 @@ function kpiGrade(def,cur,tgt,prev){
 function kpiBadge(gr){return gr?`<span class="kg ${gr.g.c}" title="${gr.basis} 대비 ${kpiRateTxt(gr.rate)}">${gr.g.t}</span>`:'';}
 // 내년 추천 : 목표 우수 · 양호(또는 목표 없음) → 올해 실적에서 5% 개선 / 보통 · 미흡 → 올해 목표 유지(재도전)
 function kpiRec(def,a,tgt,prev){
-  const cur=kpiVal(def,a), gr=kpiGrade(def,cur,tgt,prev), onT=gr&&gr.basis==='목표';
+  const cur=kpiVal(def,a), gr=kpiGrade(def,cur,kpiPace(def,a,tgt),prev), onT=gr&&gr.basis==='목표';
   const rnd=v=>def.k==='cost'?Math.round(v/10000)*10000:def.k==='fails'?Math.max(0,Math.round(v)):+v.toFixed(def.dec);
-  const imp=v=>def.k==='avail'?100-(100-v)*(1-KPI_STEP):def.hi?v*(1+KPI_STEP):v*(1-KPI_STEP);
+  const st=kpiStep(def), imp=v=>def.k==='avail'?100-(100-v)*(1-st):def.hi?v*(1+st):v*(1-st);
   let rec=null, why;
   if(cur==null){
     rec=tgt;
@@ -6047,7 +6465,7 @@ function kpiRec(def,a,tgt,prev){
     why=`목표 ${gr.g.t} (달성률 ${kpiRateTxt(gr.rate)}) — 목표 유지 · 재도전`+(gr.g.t==='미흡'?' · 원인 분석과 개선 활동 우선':'');
   } else {
     rec=rnd(imp(cur));
-    why=(onT?`목표 ${gr.g.t} (달성률 ${kpiRateTxt(gr.rate)}) — `:'목표 미설정 — ')+`올해 실적에서 ${KPI_STEP*100}% 개선`;
+    why=(onT?`목표 ${gr.g.t} (달성률 ${kpiRateTxt(gr.rate)}) — `:'목표 미설정 — ')+kpiStepTxt(def,'올해');
   }
   if(cur!=null&&prev!=null){
     const r=kpiRate(def,cur,prev);
@@ -6055,6 +6473,45 @@ function kpiRec(def,a,tgt,prev){
     else if(r!=null&&r>=110) why+=' · 전년 대비 개선 추세';
   }
   return {cur,rec,why,gr};
+}
+// 목표값 : 직접 입력(저장)한 값 우선, 없으면 전년 실적 기준 추천값을 자동 목표로 사용
+// 자동 목표는 저장하지 않고 매번 계산 · 2027년부터 올해까지 적용 (그 전 연도의 등급은 바꾸지 않음)
+const KPI_AUTO_FROM=2027;
+function kpiTarget(def,y,act=kpiYearActual){
+  const t=((db.kpiTargets||{})[y]||{})[def.k];
+  if(typeof t==='number') return {v:t,auto:false};
+  if(y<KPI_AUTO_FROM||y>+localToday().slice(0,4)) return {v:null,auto:false};
+  const last=act(y-1);
+  if(!last) return {v:null,auto:false};
+  const v=kpiRec(def,last,kpiTarget(def,y-1,act).v,kpiVal(def,act(y-2))).rec;
+  return {v,auto:v!=null};
+}
+// 월 목표 (1~12월) : MTBF · MTTR · 정비비용은 작년 실적 수준에서 시작해 매달 조금씩 개선, 12개월 평균(비용은 합계) = 연 목표
+//   작년과 연 목표의 차이가 커도 월별 편차는 연 목표의 일정 비율(KPI_RAMP_MAX)까지만 · 작년 실적이 없거나 이미 목표보다 좋으면 매달 연 목표
+//   고장 건수는 연 목표 ÷ 12, 그 외는 매달 연 목표
+const KPI_MONTH_RAMP=['mtbf','mttr','cost'], KPI_RAMP_MAX={mtbf:0.1,mttr:0.36,cost:0.36};
+function kpiMonthTargets(def,y){
+  const t=kpiTarget(def,y).v;
+  if(t==null) return Array(12).fill(null);
+  const ramp=KPI_MONTH_RAMP.includes(def.k), div=def.count?12:1;
+  if(!ramp) return Array(12).fill(t/div);
+  const prev=kpiVal(def,kpiYearActual(y-1)), cap=t*(KPI_RAMP_MAX[def.k]||0);
+  let d=prev==null?0:t-prev;
+  if(def.hi?d<0:d>0) d=0;
+  d=Math.max(-cap,Math.min(cap,d));
+  return Array.from({length:12},(_,i)=>+((t+d*((2*i+1)/12-1))/div).toFixed(def.dec));
+}
+// 평가 기준 목표 : 진행 중인 해는 오늘까지의 월 목표(날짜 비례)와 비교 — 점점 어려워지는 목표라 연초에 연 목표와 비교하면 불리함
+function kpiPace(def,a,t){
+  if(t==null||!a||!a.partial||!KPI_MONTH_RAMP.includes(def.k)) return t;
+  const T=kpiMonthTargets(def,a.year);
+  let left=a.days, sum=0;
+  for(let m=0;m<12&&left>0;m++){const n=Math.min(left,new Date(a.year,m+1,0).getDate());sum+=T[m]*n;left-=n;}
+  return sum/a.days*(def.count?12:1);
+}
+// 연도 선택 상자 (통계 연간 KPI · KPI 탭 공용) : 연도는 기록 · 목표가 있는 해 + 올해 + 내년이 자동으로 들어감
+function yearSelectHtml(years,sel,cy,fn){
+  return `<div class="fselect-w" style="width:190px;"><select class="fselect" aria-label="연도 선택" onchange="${fn}(+this.value)">${years.map(y=>`<option value="${y}"${y===sel?' selected':''}>${y}년${y===cy?' · 올해':y>cy?' · 목표':''}</option>`).join('')}</select></div>`;
 }
 function setKpiYear(y){kpiYearSel=y;renderKpiYear();}
 function setKpiTarget(y,k,v){
@@ -6086,13 +6543,16 @@ function renderKpiYear(){
   const ys=new Set([cy,cy+1,Y,...Object.keys(T).map(Number)]);
   db.maints.forEach(m=>{const d=(m.start?m.start.slice(0,10):null)||m.date;if(d) ys.add(+d.slice(0,4));});
   const years=[...ys].filter(y=>y>2000).sort((a,b)=>b-a);
-  yEl.innerHTML=years.map(y=>`<button class="filter-chip${y===Y?' active':''}" onclick="setKpiYear(${y})">${y}년${y===cy?' · 올해':y>cy?' · 목표':''}</button>`).join('');
-  const tv=(y,k)=>{const t=(T[y]||{})[k];return typeof t==='number'?t:null;};
-  const a=kpiYearActual(Y), p=kpiYearActual(Y-1), cnt={};
+  yEl.innerHTML=yearSelectHtml(years,Y,cy,'setKpiYear');
+  const memo={}, act=y=>y in memo?memo[y]:(memo[y]=kpiYearActual(y));   // 그리는 동안 연도별 실적 재사용
+  const tgt=(y,k)=>kpiTarget(KPI_DEFS.find(d=>d.k===k),y,act), tv=(y,k)=>tgt(y,k).v;
+  const a=act(Y), p=act(Y-1), cnt={};
+  let autoN=0;
 
   const cards=KPI_DEFS.map(def=>{
-    const cur=kpiVal(def,a), prev=kpiVal(def,p), t=tv(Y,def.k), gr=a?kpiGrade(def,cur,t,prev):null;
+    const cur=kpiVal(def,a), prev=kpiVal(def,p), {v:t,auto}=tgt(Y,def.k), gr=a?kpiGrade(def,cur,kpiPace(def,a,t),prev):null;
     if(gr) cnt[gr.g.t]=(cnt[gr.g.t]||0)+1;
+    if(auto) autoN++;
     let main='실적 없음', sub='';
     if(a){
       main=cur!=null?kpiFmt(def,cur):def.k==='mttr'?'기록 없음':def.k==='mtbm'?'정비 0건':'고장 0건';
@@ -6111,7 +6571,7 @@ function renderKpiYear(){
       <div class="kpiy-hd"><span class="kpiy-l">${def.l}<small>${def.sub}</small></span>${kpiBadge(gr)}</div>
       <div class="kpiy-v">${main}</div>
       <div class="kpiy-s">${sub}</div>
-      <div class="kpiy-row"><span>목표 (${def.u})</span><input id="kpiT_${def.k}" type="number" inputmode="decimal" min="0" step="any" value="${t??''}" placeholder="미설정" onchange="setKpiTarget(${Y},'${def.k}',this.value)"></div>
+      <div class="kpiy-row"><span>목표 (${def.u})${auto?' <b class="kg b" style="padding:0 5px;">자동</b>':''}</span><input id="kpiT_${def.k}" type="number" inputmode="decimal" min="0" step="any" value="${t??''}" placeholder="미설정" onchange="setKpiTarget(${Y},'${def.k}',this.value)"></div>
       ${a?`<div class="kpiy-row"><span>${gr?(gr.basis==='목표'?'목표 달성률':'전년 대비'):'달성률'}</span><b>${gr?kpiRateTxt(gr.rate):'—'}</b></div>
       <div class="kpiy-row"><span>${Y-1}년</span><b>${p?kpiFmt(def,prev):'—'}${delta}</b></div>`:''}
     </div>`;
@@ -6124,8 +6584,11 @@ function renderKpiYear(){
       ?(a.partial?`<b>${Y}년 진행 중</b> — ${a.days}/${a.yearDays}일 실적 · 고장 건수와 정비비용은 연환산값으로 비교합니다.<br>`:'')
       :`<b>${Y}년 실적 없음</b> — 목표만 설정할 수 있습니다.<br>`}
     등급 : <span class="kg g">우수</span> 110% 이상 · <span class="kg b">양호</span> 100~110% · <span class="kg a">보통</span> 90~100% · <span class="kg r">미흡</span> 90% 미만
-    <span style="font-size:10.5px;">(목표 달성률 · 목표가 없으면 전년 대비 · MTTR · 고장 · 비용은 낮을수록, 가동률은 비가동률 기준)</span></div>
+    <span style="font-size:10.5px;">(목표 달성률 · 목표가 없으면 전년 대비 · MTTR · 고장 · 비용은 낮을수록, 가동률은 비가동률 기준)</span>${autoN?`<br><b>자동 목표</b> : ${Y-1}년 실적에서 ${KPI_STEP*100}% 개선, ${KPI_DEC_NOTE} (${Y-1}년 목표에 못 미친 지표는 그 목표 유지) · 값을 입력하면 직접 입력이 우선, 지우면 다시 자동`:''}${a&&a.partial?'<br>MTBF · MTTR · 정비비용의 달성률은 <b>오늘까지의 월 목표</b>와 비교합니다.':''}</div>
     <div class="kpiy-grid">${cards}</div>`;
+  // MTBF · MTTR · 정비비용 월별 목표와 실적 (KPI 탭과 같은 그래프)
+  if(a) h+=KPI_MONTH_RAMP.map(k=>{const def=KPI_DEFS.find(x=>x.k===k);
+    return `<div class="capa-sub">${def.l} 월별 목표 · 실적 <span style="font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:0;color:var(--muted);">${Y}년 · ${k==='cost'?'전체 장비':'통계 적용 장비 전체'}</span></div>${wkMonthChart({year:Y,src:k},def,tv(Y,k))}`;}).join('');
 
   // 내년 목표 추천
   _kpiRecs=null;
@@ -6147,7 +6610,7 @@ function renderKpiYear(){
       <table class="kpiy-tbl"><thead><tr><th style="text-align:left;">지표</th><th>${Y} 실적</th><th>${Y} 목표</th><th>등급</th><th>${Y+1} 추천</th><th style="text-align:left;">근거</th></tr></thead><tbody>${rows}</tbody></table>
     </div>
     <div class="kpiy-note">
-      · 추천 기준 : 목표 <b>우수 · 양호</b>(또는 목표 미설정)면 올해 실적에서 ${KPI_STEP*100}% 개선, <b>보통 · 미흡</b>이면 올해 목표를 유지하고 재도전합니다.<br>
+      · 추천 기준 : 목표 <b>우수 · 양호</b>(또는 목표 미설정)면 올해 실적에서 ${KPI_STEP*100}% 개선 (${KPI_DEC_NOTE}), <b>보통 · 미흡</b>이면 올해 목표를 유지하고 재도전합니다.<br>
       ${worst.length?`· 개선 우선 장비 (고장 많은 순) : ${worst.map(w=>`<b>${projEsc(w.name)}</b> ${w.n}건${w.h>0?' · 정지 '+capaFmt(w.h,1)+'h':''}`).join(' / ')} — 이 장비들의 고장을 줄이는 것이 내년 MTBF · 가동률 목표 달성의 핵심입니다.<br>`:''}
       ${a.partial?`· ${Y}년이 아직 끝나지 않았습니다${a.days<90?` (${a.days}일 — 데이터 기간이 짧아 참고용)`:''}. 연말 실적으로 다시 확인하세요.<br>`:''}
       · 연간 MTBF = (전체 장비 가동시간 합 − 고장 정지시간) ÷ 고장 건수 · 가동시간은 장비별 일 가동시간 · 월 가동일수 반영
@@ -6156,19 +6619,1579 @@ function renderKpiYear(){
   }
 
   // 연도별 추이
-  const trend=years.filter(y=>y<=cy).map(y=>({y,a:kpiYearActual(y),p:kpiYearActual(y-1)})).filter(x=>x.a);
+  const trend=years.filter(y=>y<=cy).map(y=>({y,a:act(y),p:act(y-1)})).filter(x=>x.a);
   if(trend.length){
     h+=`<div class="capa-sub" style="margin-top:14px;">연도별 추이</div>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;">
       <table class="kpiy-tbl"><thead><tr><th>연도</th>${KPI_DEFS.map(d=>`<th>${d.l}</th>`).join('')}</tr></thead><tbody>
       ${trend.map(x=>`<tr><td style="font-weight:700;">${x.y}${x.a.partial?'*':''}</td>${KPI_DEFS.map(def=>{
-        const cur=kpiVal(def,x.a), gr=kpiGrade(def,cur,tv(x.y,def.k),kpiVal(def,x.p));
+        const cur=kpiVal(def,x.a), gr=kpiGrade(def,cur,kpiPace(def,x.a,tv(x.y,def.k)),kpiVal(def,x.p));
         return `<td>${kpiFmt(def,cur)}${gr?' '+kpiBadge(gr):''}</td>`;}).join('')}</tr>`).join('')}
       </tbody></table>
     </div>
     ${trend.some(x=>x.a.partial)?'<div class="kpiy-note">* 진행 중인 연도 — 고장 건수 · 정비비용은 연환산</div>':''}`;
   }
   box.innerHTML=h;
+}
+
+// ══════ 생산 분석 (조립생산현황 앱의 '분석' 탭을 옮겨 옴) ══════
+// 생산 실적은 별도 DB(mc-card)에 있고, 이 앱은 조회(GET)만 한다 — 입력 · 수정은 조립생산현황 앱에서
+// 이름이 이 앱과 섞이지 않도록 OA 안에 모두 가둠 (화면의 onclick 은 OA.함수)
+const OA=(()=>{
+const OA_DB='https://mc-card-3101f-default-rtdb.asia-southeast1.firebasedatabase.app/mc/';
+const TOTAL_MIN=720;
+let PRODUCTS=[],RECORDS=[],SCHEDULES=[],DOWNTIMES=[],LINES=[],LOSS_CODES=[],DEFECT_CODES=[];
+let _loadedAt=0,_loading=null,_err='';
+// 다른 DB 의 글자를 화면에 그대로 넣는 곳이 있어, 태그 · 따옴표로 쓰일 수 있는 문자는 받을 때 바꿔 둔다
+const clean=v=>typeof v==='string'?v.replace(/[<>"'`\\]/g,c=>({'<':'‹','>':'›','"':'”',"'":'’','`':'’','\\':'/'}[c]))
+  :Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[clean(k),clean(x)])):v;
+function setState(){
+  const el=document.getElementById('oaState');if(!el) return;
+  const t=_loadedAt?new Date(_loadedAt):null;
+  el.innerHTML=(_loading?'생산 실적 불러오는 중… ':'')+(_err?`<b style="color:var(--red);">불러오지 못했습니다 (${clean(_err)})</b> `:'')
+    +(t?`조립생산현황 실적 ${RECORDS.length.toLocaleString()}건 · ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} 기준 · 조회 전용 (입력 · 수정은 조립생산현황 앱)`:'');
+}
+// 5분 안에 받은 데이터는 다시 받지 않음
+function load(force){
+  if(_loading) return _loading;
+  if(!force&&_loadedAt&&Date.now()-_loadedAt<5*60*1000) return Promise.resolve(true);
+  const get=k=>fetch(OA_DB+k+'.json').then(r=>{if(!r.ok) throw new Error('HTTP '+r.status);return r.json();}).then(clean);
+  _loading=Promise.all(['records','products','lossCodes','defectCodes','lines','schedules','downtimes'].map(get)).then(([r,p,lc,dc,l,sc,dt])=>{
+    RECORDS=_recordsObjToArray(r).filter(x=>x.date&&x.partNo); PRODUCTS=normLines(p); LOSS_CODES=normLines(lc); DEFECT_CODES=normLines(dc);
+    LINES=normLines(l); SCHEDULES=_recordsObjToArray(sc); DOWNTIMES=_recordsObjToArray(dt);
+    _loadedAt=Date.now();_err='';saveSummary();return true;
+  }).catch(e=>{_err=navigator.onLine===false?'오프라인':e.message||String(e);console.warn('생산 실적 조회 실패:',e);return false;})
+    .then(ok=>{_loading=null;setState();if(ok) renderAnalysis();return ok;});
+  setState();
+  return _loading;
+}
+function show(){setState();if(_loadedAt) renderAnalysis();load();}
+// KPI 탭용 연 · 월 OEE — 분석 표(연별 · 월별)와 같은 계산. 오프라인에서도 보이도록 이 기기에 요약만 저장
+function saveSummary(){
+  const by={};
+  RECORDS.forEach(r=>{const y=r.date.slice(0,4);(by[y]=by[y]||{all:[],m:{}}).all.push(r);const k=+r.date.slice(5,7);(by[y].m[k]=by[y].m[k]||[]).push(r);});
+  const out={};
+  Object.entries(by).forEach(([y,b])=>{out[y]={v:calcGroup(b.all).oee,n:b.all.length,m:Object.fromEntries(Object.entries(b.m).map(([k,a])=>[k,calcGroup(a).oee]))};});
+  _sum=out;try{localStorage.setItem('mms_oee_sum',JSON.stringify(out));}catch(e){}
+}
+let _sum=null;
+function summary(y){
+  if(!_sum){try{_sum=JSON.parse(localStorage.getItem('mms_oee_sum')||'{}')||{};}catch(e){_sum={};}}
+  return _sum[y]||null;
+}
+const status=()=>({loaded:!!_loadedAt,loading:!!_loading,err:_err});
+function setDowntimeListOpen(v){_downtimeListOpen=v;}
+
+const lcTextColor = c => ({ '#6b7fa3': 'var(--idle)', '#8866ff': 'var(--violet)' })[(c || '').toLowerCase()] || c || 'var(--muted)';
+
+function oeeClass(v) {
+  if (v >= 85) return 'badge-ok';
+  if (v >= 70) return 'badge-warn';
+  return 'badge-bad';
+}
+
+function shiftLabel(s) {
+  return {
+    dayA:'주간A조', dayB:'주간B조', dayC:'주간C조', day:'주간',
+    nightA:'야간A조', nightB:'야간B조', nightC:'야간C조', night:'야간'
+  }[s] || s;
+}
+
+function todayDateStr() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function workDateStr(d = new Date()) {
+  const t = new Date(d);
+  if (t.getHours() < 8) t.setDate(t.getDate() - 1);
+  return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+}
+
+function downtimeMinutes(d) {
+  if (d.end && d.adjMin !== undefined && d.adjMin !== null) return d.adjMin;
+  return Math.max(0, Math.round(((d.end ? new Date(d.end) : new Date()) - new Date(d.start)) / 60000));
+}
+
+function downtimeRawMinutes(d) {
+  return Math.max(0, Math.round(((d.end ? new Date(d.end) : new Date()) - new Date(d.start)) / 60000));
+}
+
+const SCHEDULE_STATE = {
+  done:    { label:'달성',   color:'var(--accent3)' },
+  short:   { label:'미달',   color:'var(--danger)'  },
+  running: { label:'진행중', color:'var(--accent)'  },
+  planned: { label:'예정',   color:'var(--muted)'   },
+};
+
+function scheduleProgress(s) {
+  const plan   = +s.qty || 0;
+  const actual = RECORDS.filter(r => r.partNo === s.partNo && r.date === s.date).reduce((a, r) => a + (r.qty || 0), 0);
+  const rate   = plan > 0 ? actual / plan * 100 : 0;
+  const state  = rate >= 100 ? 'done' : s.date < workDateStr() ? 'short' : (actual > 0 || s.startedAt) ? 'running' : 'planned';
+  return { plan, actual, rate, state, cfg: SCHEDULE_STATE[state] };
+}
+
+function scheduleProgressBar(pr, h = 6) {
+  const col = pr.rate >= 100 ? 'var(--accent3)' : pr.state === 'short' ? 'var(--danger)' : 'var(--accent)';
+  return `<div style="height:${h}px;background:var(--border);border-radius:3px;overflow:hidden">
+    <div style="height:100%;width:${Math.min(pr.rate, 100)}%;background:${col};border-radius:3px"></div></div>`;
+}
+
+function summarizeSchedules(list) {
+  const prs = list.map(s => ({ s, pr: scheduleProgress(s) }));
+  const plan = prs.reduce((a, x) => a + x.pr.plan, 0);
+  const actual = prs.reduce((a, x) => a + x.pr.actual, 0);
+  return { prs, plan, actual, rate: plan > 0 ? actual / plan * 100 : 0, doneCount: prs.filter(x => x.pr.rate >= 100).length };
+}
+
+function normLines(v) {
+  if (Array.isArray(v)) return v.filter(Boolean);
+  if (v && typeof v === 'object') return Object.values(v).filter(Boolean);
+  return [];
+}
+
+function _recordsObjToArray(obj) {
+  if (!obj) return [];
+  if (Array.isArray(obj)) {
+    // 과거(배열 저장) 데이터와의 호환 — 마이그레이션 전 데이터를 읽을 때 사용
+    return obj.filter(Boolean).map((r, i) => ({ ...r, _key: r._key || ('legacy-' + i) }));
+  }
+  return Object.entries(obj).map(([key, r]) => ({ ...r, _key: key }));
+}
+
+
+// ══ 분석 ══
+let analysisPeriod = 'week';
+
+function setAnalysisPeriod(p, btn) {
+  analysisPeriod = p;
+  document.querySelectorAll('#analysisPeriodToggle .period-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderAnalysis();
+}
+
+// ── 분석 품번 검색 필터 (주/월/연/품번별 공통 — 품번 또는 품명) ──
+function getAnalysisQuery() {
+  return (document.getElementById('analysisProductSearch')?.value || '').trim().toLowerCase();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+
+function analysisPartMatches(partNo, q) {
+  if (!q) return true;
+  const p = PRODUCTS.find(x => x.no === partNo);
+  return (partNo || '').toLowerCase().includes(q) || (p?.name || '').toLowerCase().includes(q);
+}
+
+function getAnalysisRecords() {
+  const q = getAnalysisQuery();
+  return q ? RECORDS.filter(r => analysisPartMatches(r.partNo, q)) : RECORDS;
+}
+
+function getAnalysisProducts() {
+  const q = getAnalysisQuery();
+  return q ? PRODUCTS.filter(p => analysisPartMatches(p.no, q)) : PRODUCTS;
+}
+
+// 주차 계산 — 일요일 시작 ~ 토요일 종료, 1월 1일이 포함된 주가 그 해 1주차
+// (연말 며칠이 다음 해 1주차에 속할 수 있음: 해당 주 토요일의 연도를 따른다)
+function getWeekKey(dateStr) {
+  const [y, mo, day] = dateStr.split('-').map(Number);
+  const d = new Date(Date.UTC(y, mo - 1, day));
+  const sunday = new Date(d); sunday.setUTCDate(d.getUTCDate() - d.getUTCDay());
+  const saturday = new Date(sunday); saturday.setUTCDate(sunday.getUTCDate() + 6);
+  const wy = saturday.getUTCFullYear();
+  const wk = Math.round((sunday - weekOneSunday(wy)) / (7 * 86400000)) + 1;
+  return `${wy}-W${String(wk).padStart(2,'0')}`;
+}
+
+// 해당 연도 1주차의 일요일 (1월 1일이 속한 주의 일요일)
+function weekOneSunday(year) {
+  const jan1 = new Date(Date.UTC(year, 0, 1));
+  jan1.setUTCDate(1 - jan1.getUTCDay());
+  return jan1;
+}
+
+// 주차 키 → 'MM/DD~MM/DD' (일~토)
+function weekRangeLabel(key) {
+  const [y, w] = key.split('-W').map(Number);
+  const start = weekOneSunday(y); start.setUTCDate(start.getUTCDate() + (w - 1) * 7);
+  const end = new Date(start); end.setUTCDate(start.getUTCDate() + 6);
+  const f = d => `${String(d.getUTCMonth()+1).padStart(2,'0')}/${String(d.getUTCDate()).padStart(2,'0')}`;
+  return `${f(start)}~${f(end)}`;
+}
+
+function groupRecords(period) {
+  const map = {};
+  getAnalysisRecords().forEach(r => {
+    let k;
+    if (period === 'week')    k = getWeekKey(r.date);
+    else if (period === 'month')  k = r.date.slice(0,7);
+    else if (period === 'year')   k = r.date.slice(0,4);
+    else                          k = r.partNo;
+    if (!map[k]) map[k] = [];
+    map[k].push(r);
+  });
+  return map;
+}
+
+function calcGroup(recs) {
+  const qty    = recs.reduce((a,r) => a + r.qty, 0);
+  const defect = recs.reduce((a,r) => a + r.defect, 0);
+  const avail  = recs.reduce((a,r) => a + r.avail, 0) / recs.length * 100;
+  const perf   = recs.reduce((a,r) => a + r.perf,  0) / recs.length * 100;
+  const qual   = recs.reduce((a,r) => a + r.qual,  0) / recs.length * 100;
+  const oee    = avail * perf * qual / 10000;
+  const good     = qty - defect;
+  const goodRate = qty > 0 ? (good / qty * 100) : 0;
+  const defRate  = qty > 0 ? (defect / qty * 100) : 0;
+  const ppm      = qty > 0 ? Math.round(defect / qty * 1000000) : 0;
+  return { qty, defect, avail, perf, qual, oee, count: recs.length, good, goodRate, defRate, ppm };
+}
+
+// ── 분석 차트 콜렙시블 ──
+let analysisChartCollapsed = localStorage.getItem('mc_analysis_chart_collapsed') === '1';
+let _lastChartItems = [];
+let _lastChartEmptyMsg = '데이터 없음';
+
+function toggleAnalysisChart() {
+  analysisChartCollapsed = !analysisChartCollapsed;
+  localStorage.setItem('mc_analysis_chart_collapsed', analysisChartCollapsed ? '1' : '0');
+  const btn = document.getElementById('analysisChartToggle');
+  if (btn) btn.textContent = analysisChartCollapsed ? '▼ 펼치기' : '▲ 접기';
+  // 접힌 상태에서는 내용을 비워둔 채 숨기기만 했으므로, 펼칠 때 항상 다시 그려준다
+  renderAnalysisChart(_lastChartItems, _lastChartEmptyMsg);
+}
+
+function renderAnalysisChart(items, emptyMsg) {
+  _lastChartItems = items;
+  _lastChartEmptyMsg = emptyMsg || '데이터 없음';
+  const el = document.getElementById('analysisChart');
+  const btn = document.getElementById('analysisChartToggle');
+  if (btn) btn.textContent = analysisChartCollapsed ? '▼ 펼치기' : '▲ 접기';
+  if (analysisChartCollapsed) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  if (!items.length) { el.innerHTML = `<div style="text-align:center;padding:20px;color:var(--muted)">${_lastChartEmptyMsg}</div>`; return; }
+  const mobile = window.innerWidth < 500;
+  const barH = mobile ? 30 : 34, gap = mobile ? 7 : 9;
+  const labelW = mobile ? 84 : 168, rightPad = 58;
+  const W = Math.max(260, el.clientWidth || (window.innerWidth - 56));
+  const chartW = Math.max(60, W - labelW - rightPad);
+  const H = items.length * (barH + gap) + 16;
+  const bars = items.map((d, i) => {
+    const y = 8 + i * (barH + gap);
+    const w = Math.max(0, Math.min(d.oee, 100) / 100 * chartW);
+    const col = d.oee >= 85 ? 'var(--accent3)' : d.oee >= 70 ? 'var(--warn)' : 'var(--danger)';
+    const maxLen = mobile ? 7 : 18;
+    const lbl = d.label.length > maxLen ? d.label.slice(0, maxLen - 1) + '…' : d.label;
+    const safeKey = d.key.replace(/'/g, "\\'");
+    return `<g onclick="OA.showAnalysisDrilldown('${safeKey}')" style="cursor:pointer">
+        <rect x="0" y="${y}" width="${W}" height="${barH}" fill="transparent"/>
+        <text x="${labelW-5}" y="${y+barH/2+4}" text-anchor="end" fill="var(--muted)" font-size="${mobile?11:14}" font-weight="600" style="font-family:var(--mono)">${lbl}</text>
+        <rect x="${labelW}" y="${y}" width="${chartW}" height="${barH}" rx="4" fill="var(--border)"/>
+        <rect x="${labelW}" y="${y}" width="${w}" height="${barH}" rx="4" fill="${col}" opacity="0.9"/>
+        <text x="${labelW+w+4}" y="${y+barH/2+4}" fill="${col}" font-size="${mobile?12:15}" font-weight="700" style="font-family:var(--mono)">${d.oee.toFixed(1)}%</text>
+      </g>`;
+  }).join('');
+  el.innerHTML = `<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;touch-action:pan-y">${bars}</svg></div>`;
+}
+
+// ── 분석 KPI (주/월/연 선택에 따라 해당 기간 기준으로 집계) ──
+let _showInactiveList = false;
+
+function toggleInactiveList() {
+  _showInactiveList = !_showInactiveList;
+  renderAnalysisKpi();
+}
+
+function getAnalysisKpiScope() {
+  // 품번별 모드는 전체 기간
+  if (analysisPeriod === 'product') return { key: null, label: '전체 기간', recs: getAnalysisRecords() };
+  const grouped = groupRecords(analysisPeriod);
+  // 차트/테이블에서 기간을 선택했으면 그 기간, 아니면 현재(이번 주/이번 달/올해)
+  let key = (_selectedAnalysisKey && grouped[_selectedAnalysisKey]) ? _selectedAnalysisKey : null;
+  if (!key) {
+    const t = new Date();
+    const today = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+    key = analysisPeriod === 'week' ? getWeekKey(today) : analysisPeriod === 'month' ? today.slice(0,7) : today.slice(0,4);
+  }
+  const unit = analysisPeriod === 'week' ? '주' : analysisPeriod === 'month' ? '월' : '연';
+  const prevKey = getPrevKey(key, analysisPeriod);
+  const prevLabel = analysisPeriod === 'week' ? '전주' : analysisPeriod === 'month' ? '전월' : '전년';
+  return { key, label: `${key} (${unit} 기준)`, recs: grouped[key] || [],
+           prevKey, prevLabel, prevRecs: grouped[prevKey] || [] };
+}
+
+// 기간 KPI 값 계산 (실적 품번 / 미실적 품번 / 평균 OEE)
+function calcKpiStats(recs) {
+  const prods     = getAnalysisProducts();
+  const activeSet = new Set(recs.map(r => r.partNo));
+  const active    = prods.filter(p => activeSet.has(p.no)).length;
+  const oee = recs.length ? recs.reduce((a,r) => a + r.avail*r.perf*r.qual*100, 0) / recs.length : null;
+  return { activeSet, active, inactive: prods.length - active, oee };
+}
+
+// 이전 기간 대비 증감 표시 (upGood: 값이 오르면 좋은 지표인지)
+function kpiDeltaHtml(curr, prev, prevLabel, upGood, unit = '', digits = 0) {
+  if (prev === null || prev === undefined || curr === null || curr === undefined)
+    return `<div class="akpi-delta" style="color:var(--muted)">${prevLabel} 데이터 없음</div>`;
+  const diff = curr - prev;
+  const abs = Math.abs(diff).toFixed(digits);
+  if (+abs === 0) return `<div class="akpi-delta" style="color:var(--muted)">${prevLabel} 대비 – 0${unit}</div>`;
+  const col = (diff > 0) === upGood ? 'var(--accent3)' : 'var(--danger)';
+  return `<div class="akpi-delta" style="color:${col}">${prevLabel} 대비 ${diff > 0 ? '▲' : '▼'} ${abs}${unit}</div>`;
+}
+
+function renderAnalysisKpi() {
+  const scope = getAnalysisKpiScope();
+  const curr = calcKpiStats(scope.recs);
+  const prods        = getAnalysisProducts();
+  const totalProds   = prods.length;
+  const activeProds  = curr.active;
+  const inactiveList = prods.filter(p => !curr.activeSet.has(p.no));
+  const query        = getAnalysisQuery();
+  const totalRecs    = scope.recs.length;
+  const avgOEE       = curr.oee || 0;
+
+  // 전주/전월/전년 비교 (품번별 모드는 비교 없음)
+  let dActive = '', dInactive = '', dOee = '';
+  if (scope.prevKey) {
+    const prevHas = scope.prevRecs.length > 0;
+    const prev = calcKpiStats(scope.prevRecs);
+    dActive   = kpiDeltaHtml(curr.active,   prevHas ? prev.active : null,   scope.prevLabel, true,  '개');
+    dInactive = kpiDeltaHtml(curr.inactive, prevHas ? prev.inactive : null, scope.prevLabel, false, '개');
+    dOee      = kpiDeltaHtml(curr.oee,      prev.oee,                       scope.prevLabel, true,  '%p', 1);
+  }
+
+  const listHtml = _showInactiveList ? `
+    <div class="akpi-card" style="grid-column:1/-1;text-align:left;padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-size:13px;font-weight:700;color:var(--warn)">미실적 품번 ${inactiveList.length}건 · ${scope.label}</div>
+        <button class="period-btn" onclick="OA.toggleInactiveList()" style="padding:4px 10px;font-size:11px">✕ 닫기</button>
+      </div>
+      ${inactiveList.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow-y:auto">
+        ${inactiveList.map(p => `<span style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px">
+          <b style="font-family:var(--mono)">${p.no}</b>${p.name ? ` <span style="color:var(--muted)">${p.name}</span>` : ''}</span>`).join('')}
+      </div>` : '<div style="color:var(--muted);font-size:12px">모든 품번에 실적이 있습니다</div>'}
+    </div>` : '';
+
+  document.getElementById('analysisKpi').innerHTML = `
+    <div style="grid-column:1/-1;font-size:11px;color:var(--muted);text-align:right;margin-bottom:-4px">${scope.label}${scope.prevKey ? ` · 비교: ${scope.prevKey}` : ''}${query ? ` · '${escapeHtml(query)}' 필터` : ''}</div>
+    <div class="akpi-card"><div class="akpi-val" style="color:var(--accent)">${totalProds}</div><div class="akpi-lbl">등록 품번</div></div>
+    <div class="akpi-card"><div class="akpi-val" style="color:var(--accent3)">${activeProds}</div><div class="akpi-lbl">실적 품번</div>${dActive}</div>
+    <div class="akpi-card" onclick="OA.toggleInactiveList()" style="cursor:pointer${_showInactiveList ? ';border-color:var(--warn)' : ''}" title="미실적 품번 목록 보기"><div class="akpi-val" style="color:var(--warn)">${inactiveList.length}</div><div class="akpi-lbl">미실적 품번 ${_showInactiveList ? '▲' : '▼'}</div>${dInactive}</div>
+    <div class="akpi-card"><div class="akpi-val" style="color:var(${avgOEE>=85?'--accent3':avgOEE>=70?'--warn':'--danger'})">${totalRecs ? avgOEE.toFixed(1)+'%' : '-'}</div><div class="akpi-lbl">평균 OEE</div>${dOee}</div>
+    ${listHtml}
+  `;
+}
+
+function renderAnalysis() {
+  if (!document.getElementById('page-oee').classList.contains('active')) return;
+
+  renderAnalysisKpi();
+
+  renderDowntimeAnalysis();
+  renderLineCapaAnalysis();
+
+  if (!RECORDS.length) {
+    renderAnalysisChart([], '저장된 실적이 없습니다');
+    document.getElementById('analysisTableBody').innerHTML = '<tr><td colspan="12" style="text-align:center;padding:24px;color:var(--muted)">데이터 없음</td></tr>';
+    return;
+  }
+
+  const isProduct = analysisPeriod === 'product';
+  const titleMap = { week:'주별 OEE 추이', month:'월별 OEE 추이', year:'연별 OEE 추이', product:'품번별 OEE 비교' };
+  document.getElementById('analysisChartTitle').textContent = '' + titleMap[analysisPeriod];
+
+  // 품번 검색 필터는 groupRecords(getAnalysisRecords) 단계에서 주/월/연/품번별 모두 적용됨
+  const grouped = groupRecords(analysisPeriod);
+  let keys = Object.keys(grouped).sort().reverse();   // 내림차순 (최신이 맨 위)
+
+  if (!keys.length) {
+    renderAnalysisChart([], '검색 결과가 없습니다');
+    document.getElementById('analysisTableBody').innerHTML = '<tr><td colspan="12" style="text-align:center;padding:24px;color:var(--muted)">검색 결과가 없습니다</td></tr>';
+    _selectedAnalysisKey = null;
+    document.getElementById('analysisDrilldown').style.display = 'none';
+    return;
+  }
+
+  // 각 키별 집계는 한 번만 계산해서 정렬/차트/테이블에 재사용
+  const groupCalc = {};
+  keys.forEach(k => { groupCalc[k] = calcGroup(grouped[k]); });
+
+  // 정렬 기준 적용
+  const sortMode = document.getElementById('analysisSortSelect')?.value || 'default';
+  if (sortMode === 'oee_desc')      keys.sort((a,b) => groupCalc[b].oee - groupCalc[a].oee);
+  else if (sortMode === 'oee_asc')      keys.sort((a,b) => groupCalc[a].oee - groupCalc[b].oee);
+  else if (sortMode === 'defrate_desc') keys.sort((a,b) => groupCalc[b].defRate - groupCalc[a].defRate);
+  else if (sortMode === 'defrate_asc')  keys.sort((a,b) => groupCalc[a].defRate - groupCalc[b].defRate);
+  else if (sortMode === 'qty_desc')     keys.sort((a,b) => groupCalc[b].qty - groupCalc[a].qty);
+  else if (sortMode === 'qty_asc')      keys.sort((a,b) => groupCalc[a].qty - groupCalc[b].qty);
+  // 'default'는 위에서 이미 최신순으로 정렬되어 있으므로 그대로 둠
+
+  // 차트 데이터
+  const chartItems = keys.map(k => {
+    const g = groupCalc[k];
+    const label = isProduct ? k : k;
+    return { key: k, label, oee: g.oee };
+  });
+  renderAnalysisChart(chartItems);
+
+  renderAnalysisTable(keys, groupCalc, isProduct);
+
+  // 선택 유지 (드릴다운 패널 내용만 갱신 — 테이블 축소 여부는 renderAnalysisTable에서 처리)
+  if (_selectedAnalysisKey && grouped[_selectedAnalysisKey]) {
+    renderDrilldownPanel(_selectedAnalysisKey);
+  } else {
+    _selectedAnalysisKey = null;
+    document.getElementById('analysisDrilldown').style.display = 'none';
+  }
+}
+
+// ── 분석 테이블 (품번/기간 선택 시 해당 항목만 패널 형태로 축소 표시) ──
+// 생산일정이 분석 표의 어느 행(주차/월/연도/품번)에 속하는지
+function scheduleAnalysisKey(s) {
+  return analysisPeriod === 'week' ? getWeekKey(s.date) : analysisPeriod === 'month' ? s.date.slice(0, 7)
+    : analysisPeriod === 'year' ? s.date.slice(0, 4) : s.partNo;
+}
+
+// 분석 표 행별 계획 요약 { 키: { count, done, short, plan, actual, rate } } — 품번 검색 필터 동일 적용
+function buildPlanSummaryByKey() {
+  const q = getAnalysisQuery();
+  const map = {};
+  SCHEDULES.forEach(s => {
+    if (!s.date || !analysisPartMatches(s.partNo, q)) return;
+    const pr = scheduleProgress(s);
+    const m = map[scheduleAnalysisKey(s)] ||= { count: 0, done: 0, short: 0, plan: 0, actual: 0 };
+    m.count++; m.plan += pr.plan; m.actual += pr.actual;
+    if (pr.state === 'done') m.done++;
+    if (pr.state === 'short') m.short++;
+  });
+  Object.values(map).forEach(m => { m.rate = m.plan > 0 ? m.actual / m.plan * 100 : 0; });
+  return map;
+}
+
+function planCells(m) {
+  if (!m) return `<td style="color:var(--muted)">-</td><td style="color:var(--muted)">-</td><td style="color:var(--muted)">-</td><td style="color:var(--muted)">-</td>`;
+  const col = m.rate >= 100 ? 'var(--accent3)' : m.rate >= 70 ? 'var(--warn)' : 'var(--danger)';
+  return `<td>${m.count}건</td>
+    <td style="color:var(--accent3);font-weight:700">${m.done}</td>
+    <td style="color:${m.short ? 'var(--danger)' : 'var(--muted)'};font-weight:700">${m.short}</td>
+    <td style="color:${col};font-weight:700">${m.rate.toFixed(0)}%</td>`;
+}
+
+function renderAnalysisTable(keys, groupCalc, isProduct) {
+  const headLabel = isProduct ? '품번' : (analysisPeriod==='week'?'주차':analysisPeriod==='month'?'월':'연도');
+  document.getElementById('analysisTableHead').innerHTML = `<tr>
+    <th>${headLabel}</th>${isProduct ? '<th>품명</th>' : ''}<th>건수</th><th>생산</th><th>불량</th>
+    ${isProduct ? '<th>양품률</th><th>불량률</th><th>PPM</th>' : ''}
+    <th>가용</th><th>성능</th><th>품질</th><th>OEE</th>
+    <th title="해당 기간(품번)의 생산일정 건수">계획</th><th title="실적 ≥ 계획">달성</th><th title="날짜가 지났는데 계획 미만">미달</th><th title="실적 합계 ÷ 계획 합계">달성률</th>
+  </tr>`;
+
+  const colCount = isProduct ? 16 : 12;
+  const planByKey = buildPlanSummaryByKey();
+
+  const buildRow = (k) => {
+    const g = groupCalc[k];
+    const p = isProduct ? PRODUCTS.find(x => x.no === k) : null;
+    const label = isProduct ? (k)
+      : analysisPeriod === 'week' ? `${k} <span style="color:var(--muted);font-size:11px">(${weekRangeLabel(k)})</span>` : k;
+    const nameCell = isProduct ? `<td style="font-size:12px;color:var(--muted);white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis">${p?.name || '-'}</td>` : '';
+    const qualityCells = isProduct ? `
+      <td style="color:var(--accent3)">${g.goodRate.toFixed(2)}%</td>
+      <td style="color:var(--danger)">${g.defRate.toFixed(2)}%</td>
+      <td style="color:var(--warn)">${g.ppm.toLocaleString()}</td>` : '';
+    const oc = g.oee>=85?'badge-ok':g.oee>=70?'badge-warn':'badge-bad';
+    return `<tr class="hist-row${k===_selectedAnalysisKey?' hist-selected':''}" data-key="${k}" onclick="OA.showAnalysisDrilldown('${k}')" style="cursor:pointer">
+      <td style="font-family:var(--mono);font-size:12px;white-space:nowrap">${label}</td>
+      ${nameCell}
+      <td>${g.count}</td>
+      <td>${g.qty.toLocaleString()}</td>
+      <td style="color:var(--danger)">${g.defect}</td>
+      ${qualityCells}
+      <td>${g.avail.toFixed(1)}%</td>
+      <td>${g.perf.toFixed(1)}%</td>
+      <td>${g.qual.toFixed(1)}%</td>
+      <td class="${oc}">${g.oee.toFixed(1)}%</td>
+      ${planCells(planByKey[k])}
+    </tr>`;
+  };
+
+  if (_selectedAnalysisKey && keys.includes(_selectedAnalysisKey)) {
+    const backRow = `<tr onclick="OA.clearAnalysisSelection()" style="cursor:pointer;background:var(--bg3)">
+      <td colspan="${colCount}" style="text-align:center;padding:10px;color:var(--accent);font-weight:700;font-size:12px">전체 목록 보기 (${keys.length}건)</td>
+    </tr>`;
+    document.getElementById('analysisTableBody').innerHTML = backRow + buildRow(_selectedAnalysisKey);
+  } else {
+    document.getElementById('analysisTableBody').innerHTML = keys.map(buildRow).join('');
+  }
+}
+
+function clearAnalysisSelection() {
+  _selectedAnalysisKey = null;
+  renderAnalysis();
+}
+
+// ── 고장(수리대기) 분석 ──
+let downtimeCollapsed = localStorage.getItem('mc_downtime_collapsed') === '1';
+
+function toggleDowntimePanel() {
+  downtimeCollapsed = !downtimeCollapsed;
+  localStorage.setItem('mc_downtime_collapsed', downtimeCollapsed ? '1' : '0');
+  renderDowntimeAnalysis();
+}
+
+function fmtMin(min) {
+  if (min === null || min === undefined) return '-';
+  return min < 60 ? `${Math.round(min)}분` : `${Math.floor(min / 60)}시간 ${Math.round(min % 60)}분`;
+}
+
+let _downtimeShowAll = localStorage.getItem('mc_downtime_show_all') === '1'; // 기본: 고장 난 라인만
+let _downtimeListOpen = false;   // 하단 '이 달 전체 고장 이력' 펼침 상태
+let _dtModalLineId = null;       // 라인별 고장 이력 팝업에 띄운 라인
+
+function setDowntimeView(all) {
+  _downtimeShowAll = all;
+  localStorage.setItem('mc_downtime_show_all', all ? '1' : '0');
+  renderDowntimeAnalysis();
+}
+
+const _dtLocalMonth = iso => { const t = new Date(iso); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`; };
+function downtimeEventsOfMonth(month) {
+  // 고장은 시작한 달 기준으로 집계 (로컬 날짜 기준)
+  return DOWNTIMES.filter(d => d.start && _dtLocalMonth(d.start) === month);
+}
+
+// 고장 이력 1줄 (하단 목록·라인 팝업 공용) — showLine=false면 라인명 생략
+function downtimeEventRowHtml(d, showLine = true) {
+  const hm = iso => { const t = new Date(iso); return `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; };
+  const t = new Date(d.start);
+  const endLabel = d.end ? hm(d.end) + (d.autoClosed ? ' (08시 자동종료)' : '') : '<b style="color:var(--danger)">진행중</b>';
+  return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--border);font-size:12px;flex-wrap:wrap">
+      <span style="font-family:var(--mono);flex-shrink:0">${String(t.getMonth()+1).padStart(2,'0')}/${String(t.getDate()).padStart(2,'0')}</span>
+      ${showLine ? `<span style="font-weight:700;flex-shrink:0">${escapeHtml(d.lineName || '')}</span>` : ''}
+      <span style="font-family:var(--mono);color:var(--muted);flex-shrink:0">${hm(d.start)}~${endLabel}</span>
+      <span style="flex:1;min-width:0;color:var(--text)">${d.note ? '' + escapeHtml(d.note) : ''}${d.action ? `<span style="color:var(--accent3)">${d.note ? ' · ' : ''}${escapeHtml(d.action)}</span>` : ''}</span>
+      <span style="font-family:var(--mono);font-weight:700;color:var(--warn);flex-shrink:0">${fmtMin(downtimeMinutes(d))}${d.end && d.adjMin != null ? ` <span style="font-size:10px;color:var(--muted);font-weight:400">(수정 · 원래 ${fmtMin(downtimeRawMinutes(d))})</span>` : ''}</span>
+    </div>`;
+}
+
+function renderDowntimeAnalysis() {
+  const btn  = document.getElementById('downtimeToggle');
+  const body = document.getElementById('downtimeBody');
+  if (btn) btn.textContent = downtimeCollapsed ? '▼ 펼치기' : '▲ 접기';
+  if (body) body.style.display = downtimeCollapsed ? 'none' : '';
+  renderDowntimeLineModal();
+  if (downtimeCollapsed || !body) return;
+
+  const monthInput = document.getElementById('downtimeMonth');
+  if (!monthInput.value) monthInput.value = todayDateStr().slice(0, 7);
+  const month = monthInput.value;
+  const events = downtimeEventsOfMonth(month);
+  document.querySelectorAll('#downtimeViewBtns .period-btn').forEach(b => b.classList.toggle('active', (b.dataset.view === 'all') === _downtimeShowAll));
+
+  const allRows = LINES.map(line => {
+    const evs = events.filter(d => d.lineId === line.id);
+    const total = evs.reduce((a, d) => a + downtimeMinutes(d), 0);
+    const runMin = RECORDS.filter(r => (line.partNos || []).includes(r.partNo) && r.date.slice(0, 7) === month)
+      .reduce((a, r) => a + (r.runMin || 0), 0);
+    return { line, count: evs.length, total, mttr: evs.length ? total / evs.length : null, mtbf: evs.length && runMin ? runMin / evs.length : null };
+  }).sort((a, b) => b.total - a.total || b.count - a.count);
+  const rows = _downtimeShowAll ? allRows : allRows.filter(r => r.count > 0);
+  const faultCount = allRows.filter(r => r.count > 0).length;
+  const viewNote = _downtimeShowAll ? '' : `<tr><td colspan="5" style="padding:4px 10px;font-size:11px;color:var(--muted)">고장 난 라인 ${faultCount}개 / 전체 ${allRows.length}개 — 전체 라인을 누르면 모두 표시</td></tr>`;
+
+  document.getElementById('downtimeTableBody').innerHTML = !LINES.length
+    ? '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--muted)">등록된 라인이 없습니다</td></tr>'
+    : !rows.length
+    ? '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--muted)">이 달에 고장 난 라인이 없습니다</td></tr>'
+    : rows.map(r => `
+    <tr class="hist-row" style="font-size:12px;cursor:pointer" onclick="OA.openDowntimeLineModal('${OA.escapeHtml(r.line.id)}')" title="${escapeHtml(r.line.name)} 고장 이력 보기">
+      <td style="font-weight:700;white-space:nowrap;color:${r.count ? 'var(--accent)' : 'var(--text)'}">${escapeHtml(r.line.name)} </td>
+      <td style="${r.count ? 'color:var(--danger);font-weight:700' : 'color:var(--muted)'}">${r.count}회</td>
+      <td>${r.count ? r.total.toLocaleString() : '-'}</td>
+      <td>${fmtMin(r.mttr)}</td>
+      <td>${fmtMin(r.mtbf)}</td>
+    </tr>`).join('') + viewNote;
+
+  const list = [...events].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 50);
+  const det = document.getElementById('downtimeAllDetails');
+  if (det) det.open = _downtimeListOpen;
+  const sum = document.getElementById('downtimeAllSummary');
+  if (sum) sum.textContent = `이 달 전체 고장 이력 ${events.length}건 (최근순)${events.length > 50 ? ' · 최근 50건 표시' : ''}`;
+  document.getElementById('downtimeEventList').innerHTML = list.length ? list.map(d => downtimeEventRowHtml(d)).join('')
+    : '<div style="text-align:center;padding:16px;color:var(--muted);font-size:12px">이 달의 고장 이력이 없습니다</div>';
+}
+
+// ── 라인별 고장 이력 팝업 (분석 → 고장 분석 표에서 라인을 누르면) ──
+function openDowntimeLineModal(lineId) {
+  _dtModalLineId = lineId;
+  openModal('downtimeLineModal');
+  renderDowntimeLineModal();
+}
+
+function closeDowntimeLineModal() {
+  closeModal('downtimeLineModal');
+  _dtModalLineId = null;
+}
+
+function renderDowntimeLineModal() {
+  const modal = document.getElementById('downtimeLineModal');
+  if (!_dtModalLineId || !modal || !modal.classList.contains('show')) return;
+  const line = LINES.find(l => l.id === _dtModalLineId);
+  const month = document.getElementById('downtimeMonth').value || todayDateStr().slice(0, 7);
+  const evs = downtimeEventsOfMonth(month).filter(d => d.lineId === _dtModalLineId).sort((a, b) => b.start.localeCompare(a.start));
+  const total = evs.reduce((a, d) => a + downtimeMinutes(d), 0);
+  document.getElementById('downtimeLineModalTitle').textContent = `${line?.name || evs[0]?.lineName || ''} 고장 이력 · ${month}`;
+  document.getElementById('downtimeLineModalSummary').innerHTML = evs.length
+    ? `고장 <b style="color:var(--danger)">${evs.length}회</b> · 총 정지 <b style="color:var(--warn)">${fmtMin(total)}</b> · 평균 수리 ${fmtMin(total / evs.length)}`
+    : '';
+  document.getElementById('downtimeLineModalList').innerHTML = evs.length ? evs.map(d => downtimeEventRowHtml(d, false)).join('')
+    : '<div style="text-align:center;padding:24px;color:var(--muted);font-size:12px">이 달에 이 라인의 고장 이력이 없습니다</div>';
+}
+
+// ── 라인 캐파 분석 콜렙시블 ──
+let lineCapaCollapsed = localStorage.getItem('mc_line_capa_collapsed') === '1';
+
+function toggleLineCapaPanel() {
+  lineCapaCollapsed = !lineCapaCollapsed;
+  localStorage.setItem('mc_line_capa_collapsed', lineCapaCollapsed ? '1' : '0');
+  applyLineCapaCollapsed();
+  if (!lineCapaCollapsed) renderLineCapaAnalysis();
+}
+
+function applyLineCapaCollapsed() {
+  const btn = document.getElementById('lineCapaToggle');
+  if (btn) btn.textContent = lineCapaCollapsed ? '▼ 펼치기' : '▲ 접기';
+  const body = document.getElementById('lineCapaBody');
+  if (body) body.style.display = lineCapaCollapsed ? 'none' : '';
+}
+
+// ── 라인 캐파 분석 ──
+function renderLineCapaAnalysis() {
+  applyLineCapaCollapsed();
+  if (lineCapaCollapsed) return;
+
+  const monthInput = document.getElementById('lineCapaMonth');
+  if (monthInput && !monthInput.value) monthInput.value = new Date().toISOString().slice(0, 7);
+  const month = monthInput ? monthInput.value : '';
+  const body = document.getElementById('lineCapaTableBody');
+  if (!body) return;
+
+  const basisDays = +(document.getElementById('lineCapaBasisSelect')?.value) || 25;
+  const basisHead = document.getElementById('lineCapaBasisHead');
+  if (basisHead) basisHead.textContent = `가동률(${basisDays}일 기준)`;
+
+  if (!LINES.length) {
+    body.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:20px;color:var(--muted)">등록된 라인이 없습니다</td></tr>';
+    return;
+  }
+
+  // 호기가 지정된 품번이 2개 이상의 라인에 동시에 배정돼 있으면(설정 실수), 그 라인들의 실적이
+  // 서로 뒤섞여 집계된다 — 몇 개의 라인에 걸쳐 배정됐는지 미리 집계해서 표에 경고로 노출한다.
+  const machineNoLineCount = {};
+  LINES.forEach(l => (l.partNos || []).forEach(no => {
+    const p = PRODUCTS.find(x => x.no === no);
+    if (p && p.machine) machineNoLineCount[no] = (machineNoLineCount[no] || 0) + 1;
+  }));
+
+  let rows = LINES.map(line => {
+    const partNos = line.partNos || [];
+    const conflictNos = partNos.filter(no => machineNoLineCount[no] > 1);
+    // 가동시간 1분 이상인 실적만 '가동'으로 본다 (손실코드만 입력된 비가동 실적은 가동횟수·가동일에서 제외)
+    const recs = RECORDS.filter(r => partNos.includes(r.partNo) && (!month || r.date.slice(0, 7) === month) && (r.runMin || 0) >= 1);
+    const runMin    = recs.reduce((a, r) => a + (r.runMin || 0), 0);
+    const qty       = recs.reduce((a, r) => a + (r.qty || 0), 0);
+    const theoCapa  = recs.reduce((a, r) => a + (r.ct > 0 ? r.runMin * 60 / r.ct : 0), 0);
+    const capaRate  = theoCapa > 0 ? qty / theoCapa * 100 : 0;
+    const activeDays = new Set(recs.map(r => r.date)).size;
+    const basisRate  = basisDays > 0 ? activeDays / basisDays * 100 : 0;
+    const oee       = recs.length ? calcGroup(recs).oee : 0;
+    return { line, partNos, conflictNos, recs, runMin, qty, theoCapa, capaRate, activeDays, basisRate, oee };
+  });
+
+  // 정렬 기준 적용 (기본값: 가동횟수 많은순)
+  const sortMode = document.getElementById('lineCapaSortSelect')?.value || 'count_desc';
+  if (sortMode === 'count_desc')     rows.sort((a, b) => b.recs.length - a.recs.length);
+  else if (sortMode === 'count_asc') rows.sort((a, b) => a.recs.length - b.recs.length);
+  else if (sortMode === 'qty_desc')  rows.sort((a, b) => b.qty - a.qty);
+  else if (sortMode === 'qty_asc')   rows.sort((a, b) => a.qty - b.qty);
+  else if (sortMode === 'capa_desc') rows.sort((a, b) => b.capaRate - a.capaRate);
+  else if (sortMode === 'capa_asc')  rows.sort((a, b) => a.capaRate - b.capaRate);
+
+  body.innerHTML = rows.map(({ line, partNos, conflictNos, recs, runMin, qty, theoCapa, capaRate, activeDays, basisRate, oee }) => {
+    const partLabel = partNos.length ? partNos.join(' · ') : '담당 품번 없음';
+    const partLabelShort = partNos.length ? partNos[0] + (partNos.length > 1 ? ` 외 ${partNos.length - 1}건` : '') : '담당 품번 없음';
+    const rateColor = !recs.length ? 'var(--muted)' : capaRate >= 90 ? 'var(--accent3)' : capaRate >= 70 ? 'var(--warn)' : 'var(--danger)';
+    const basisColor = !recs.length ? 'var(--muted)' : basisRate >= 90 ? 'var(--accent3)' : basisRate >= 70 ? 'var(--warn)' : 'var(--danger)';
+    const conflictBadge = conflictNos.length
+      ? `<div style="margin-top:3px"><span title="${conflictNos.join(', ')}은(는) 다른 라인에도 배정되어 있어 실적이 함께 집계됩니다. 라인관리에서 배정을 확인하세요." style="font-size:10px;color:var(--danger);background:rgba(255,64,96,0.12);border:1px solid rgba(255,64,96,0.3);border-radius:8px;padding:1px 6px;font-weight:700;cursor:help">품번 중복배정</span></div>`
+      : '';
+    return `<tr class="hist-row" style="font-size:12px">
+      <td style="font-weight:700;white-space:nowrap">${line.name}</td>
+      <td style="color:var(--muted);white-space:nowrap" title="${partLabel}">${partLabelShort}${conflictBadge}</td>
+      <td>${recs.length}</td>
+      <td>${runMin.toLocaleString()}</td>
+      <td>${qty.toLocaleString()}</td>
+      <td>${Math.round(theoCapa).toLocaleString()}</td>
+      <td style="color:${rateColor};font-weight:700">${recs.length ? capaRate.toFixed(1) + '%' : '-'}</td>
+      <td style="color:${basisColor};font-weight:700">${recs.length ? `${basisRate.toFixed(1)}% (${activeDays}/${basisDays}일)` : '-'}</td>
+      <td>${recs.length ? oee.toFixed(1) + '%' : '-'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── 분석 드릴다운 ──
+let _selectedAnalysisKey = null;
+let _lossCodeSortMode = 'cur_desc';
+
+function setLossCodeSort(v) {
+  _lossCodeSortMode = v;
+  if (_selectedAnalysisKey) renderDrilldownPanel(_selectedAnalysisKey);
+}
+
+function getPrevKey(key, period) {
+  if (period === 'week') {
+    const [y, wStr] = key.split('-W');
+    const year = +y, week = +wStr;
+    if (week > 1) return `${year}-W${String(week-1).padStart(2,'0')}`;
+    // 1주차의 전주 = 1주차 일요일 바로 전날(토요일)이 속한 주
+    const prevSat = weekOneSunday(year);
+    prevSat.setUTCDate(prevSat.getUTCDate() - 1);
+    return getWeekKey(prevSat.toISOString().slice(0, 10));
+  }
+  if (period === 'month') {
+    const [y, m] = key.split('-').map(Number);
+    return m > 1 ? `${y}-${String(m-1).padStart(2,'0')}` : `${y-1}-12`;
+  }
+  if (period === 'year') return String(+key - 1);
+  return null;
+}
+
+function calcLossCodeMap(recs) {
+  const map = {};
+  recs.forEach(r => (r.lossCodes || []).forEach(lc => {
+    if (!lc.min) return;
+    if (!map[lc.code]) map[lc.code] = { min: 0, notes: [] };
+    map[lc.code].min += lc.min;
+    const n = (lc.note || '').trim();
+    if (n && !map[lc.code].notes.includes(n)) map[lc.code].notes.push(n);
+  }));
+  return map;
+}
+
+// ── OEE 저하 요인 분석 ──
+// 계획가동시간(720분 - 계획손실)을 기준으로 OEE 손실을 시간(분)으로 환산해 분해한다.
+//   가용 손실 = 계획가동 - 실가동 (설비·기타 손실코드)
+//   성능 손실 = 실가동 × (1 - 성능률)          (속도저하·순간정지)
+//   품질 손실 = 실가동 × 성능률 × (1 - 품질률)  (불량 생산에 쓴 시간)
+function calcOeeLossBreakdown(recs) {
+  const b = { plannedOp: 0, availLoss: 0, speedLoss: 0, qualLoss: 0, codeSum: 0,
+              qty: 0, defect: 0, theoQty: 0, codes: {}, defectTypes: {} };
+  recs.forEach(r => {
+    const lcs = r.lossCodes || [];
+    const typeOf = lc => lc.type || LOSS_CODES.find(c => c.code === lc.code)?.type;
+    const plannedMin = lcs.filter(lc => typeOf(lc) === 'planned').reduce((a, lc) => a + (lc.min || 0), 0);
+    const plannedOp  = Math.max(0, TOTAL_MIN - plannedMin);
+    const run  = r.runMin || 0;
+    const perf = r.perf || 0, qual = r.qual || 0;
+    b.plannedOp += plannedOp;
+    b.availLoss += Math.max(0, plannedOp - run);
+    b.speedLoss += run * (1 - perf);
+    b.qualLoss  += run * perf * (1 - qual);
+    b.qty    += r.qty || 0;
+    b.defect += r.defect || 0;
+    (r.defects || []).forEach(d => { b.defectTypes[d.code] = (b.defectTypes[d.code] || 0) + (d.qty || 0); });
+    if (r.ct > 0) b.theoQty += run * 60 / r.ct;
+    lcs.forEach(lc => {
+      if (!lc.min || typeOf(lc) === 'planned') return;
+      if (!b.codes[lc.code]) b.codes[lc.code] = { min: 0, notes: [] };
+      b.codes[lc.code].min += lc.min;
+      b.codeSum += lc.min;
+      const n = (lc.note || '').trim();
+      if (n && !b.codes[lc.code].notes.includes(n)) b.codes[lc.code].notes.push(n);
+    });
+  });
+  b.total = b.availLoss + b.speedLoss + b.qualLoss;
+  b.codeList = Object.entries(b.codes).map(([code, v]) => ({ code, ...v })).sort((a, c) => c.min - a.min);
+  return b;
+}
+
+function getOeeFactors(b) {
+  const topCode = b.codeList[0];
+  const topInfo = topCode ? (LOSS_CODES.find(c => c.code === topCode.code) || { name: topCode.code, emoji: '⚫' }) : null;
+  const defRate = b.qty > 0 ? b.defect / b.qty * 100 : 0;
+  const [topDefCode, topDefQty] = Object.entries(b.defectTypes || {}).sort((a, c) => c[1] - a[1])[0] || [];
+  const topDefect = topDefCode ? `${DEFECT_CODES.find(c => c.code === topDefCode)?.name || topDefCode} ${topDefQty}개` : '';
+  return [
+    { key: 'avail', label: '가용 손실', col: 'var(--accent)',  min: b.availLoss,
+      reason: topInfo ? `${topInfo.name} ${topCode.min}분${topCode.notes.length ? ` (${topCode.notes.join(' / ')})` : ''}` : '설비정지·비가동' },
+    { key: 'perf',  label: '성능 손실', col: 'var(--accent2)', min: b.speedLoss,
+      reason: b.theoQty > 0 ? `속도저하·순간정지 — 실생산 ${b.qty.toLocaleString()}개 / 이론 ${Math.round(b.theoQty).toLocaleString()}개` : '속도저하·순간정지' },
+    { key: 'qual',  label: '품질 손실', col: 'var(--accent3)', min: b.qualLoss,
+      reason: `불량 ${b.defect.toLocaleString()}개 (불량률 ${defRate.toFixed(2)}%)${topDefect ? ` · 주요 유형: ${topDefect}` : ''}` },
+  ].sort((a, c) => c.min - a.min);
+}
+
+function buildOeeFactorHtml(recs) {
+  const b = calcOeeLossBreakdown(recs);
+  const header = `<div style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px;margin:14px 0 8px">OEE 저하 요인</div>`;
+  if (b.total < 0.5) return header + `<div style="text-align:center;padding:12px;color:var(--accent3);font-size:12px">손실 요인 없음</div>`;
+
+  const factors = getOeeFactors(b);
+  const main = factors[0];
+  const mainShare = Math.round(main.min / b.total * 100);
+  const verdict = `<div style="padding:10px 12px;background:var(--bg2);border-left:3px solid ${main.col};border-radius:0 8px 8px 0;margin-bottom:10px">
+      <div style="font-size:13px;font-weight:700;color:${main.col}">주요 원인: ${main.label} <span style="font-size:11px;color:var(--muted);font-weight:400">· 전체 손실의 ${mainShare}%</span></div>
+      <div style="font-size:12px;color:var(--text);margin-top:3px">${main.reason}</div>
+    </div>`;
+
+  const rows = factors.map(f => {
+    const share = Math.round(f.min / b.total * 100);
+    let sub = '';
+    if (f.key === 'avail' && f.min >= 0.5) {
+      const unassigned = Math.round(b.availLoss - b.codeSum);
+      const codeRows = b.codeList.slice(0, 4).map(c => {
+        const info = LOSS_CODES.find(x => x.code === c.code) || { name: c.code, emoji: '⚫', color: '#6b7fa3' };
+        const note = c.notes.length ? `<span style="color:var(--muted)"> · ${c.notes.join(' / ')}</span>` : '';
+        return `<div style="display:flex;gap:6px;font-size:11px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${info.name}${note}</span><span style="font-family:var(--mono);color:${info.color || 'var(--text)'};flex-shrink:0">${c.min}분</span></div>`;
+      }).join('');
+      const unassignedRow = unassigned >= 1
+        ? `<div style="display:flex;gap:6px;font-size:11px;color:var(--muted)"><span style="flex:1">미분류 정지 (손실코드 미입력)</span><span style="font-family:var(--mono);flex-shrink:0">${unassigned}분</span></div>` : '';
+      if (codeRows || unassignedRow) sub = `<div style="margin:5px 0 0 12px;display:flex;flex-direction:column;gap:3px">${codeRows}${unassignedRow}</div>`;
+    } else if (f.key === 'qual' && b.defect > 0) {
+      // 등록된 불량 유형을 모두 표시 + 유형 없이 입력된 불량은 따로 (합계가 불량수량과 맞게)
+      const types = Object.entries(b.defectTypes || {}).filter(([, q]) => q > 0).sort((a, c) => c[1] - a[1]);
+      const typed = types.reduce((a, [, q]) => a + q, 0);
+      const pct = q => `${Math.round(q / b.defect * 100)}%`;
+      const typeRows = types.map(([code, q]) => {
+        const info = DEFECT_CODES.find(c => c.code === code) || { name: code, emoji: '🧪' };
+        return `<div style="display:flex;gap:6px;font-size:11px"><span style="flex:1;min-width:0;word-break:keep-all;overflow-wrap:anywhere">${escapeHtml(info.name)}</span><span style="font-family:var(--mono);color:var(--danger);flex-shrink:0">${q.toLocaleString()}개</span><span style="width:34px;text-align:right;color:var(--muted);flex-shrink:0">${pct(q)}</span></div>`;
+      }).join('');
+      const untyped = b.defect - typed;
+      const untypedRow = untyped > 0
+        ? `<div style="display:flex;gap:6px;font-size:11px;color:var(--muted)"><span style="flex:1">유형 미입력</span><span style="font-family:var(--mono);flex-shrink:0">${untyped.toLocaleString()}개</span><span style="width:34px;text-align:right;flex-shrink:0">${pct(untyped)}</span></div>` : '';
+      sub = `<div style="margin:5px 0 0 12px;display:flex;flex-direction:column;gap:3px">
+        <div style="font-size:11px;color:var(--muted)">불량 ${b.defect.toLocaleString()}개 (불량률 ${(b.qty > 0 ? b.defect / b.qty * 100 : 0).toFixed(2)}%)</div>
+        ${typeRows}${untypedRow}</div>`;
+    } else if (f.min >= 0.5) {
+      sub = `<div style="margin:4px 0 0 12px;font-size:11px;color:var(--muted)">${f.reason}</div>`;
+    }
+    // 손실 시간(분)이 무엇인지 항목마다 짧게 설명
+    const meaning = { avail: '설비가 멈춰 있던 시간', perf: '정상 속도보다 느려서 잃은 시간', qual: '불량품을 만드는 데 쓴 가동시간' }[f.key];
+    return `<div style="margin-bottom:9px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="width:88px;flex-shrink:0;font-size:12px;font-weight:700;color:${f.col}" title="${meaning}">${f.label}</span>
+        <div style="flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden">
+          <div style="height:100%;width:${share}%;background:${f.col};border-radius:4px"></div>
+        </div>
+        <span style="width:56px;flex-shrink:0;text-align:right;font-family:var(--mono);font-size:12px;font-weight:700">${Math.round(f.min)}분</span>
+        <span style="width:34px;flex-shrink:0;text-align:right;font-size:11px;color:var(--muted)">${share}%</span>
+      </div>
+      <div style="margin:2px 0 0 12px;font-size:10px;color:var(--muted)">${Math.round(f.min)}분 = ${meaning}</div>
+      ${sub}
+    </div>`;
+  }).join('');
+
+  return header + verdict + rows +
+    `<div style="font-size:10px;color:var(--muted);margin-top:2px">※ 계획가동 ${Math.round(b.plannedOp).toLocaleString()}분 중 OEE가 떨어진 만큼을 시간(분)으로 환산 · 오른쪽 %는 전체 손실 중 비중 · 계획손실(식사·청소 등) 제외</div>`;
+}
+
+// ── OEE 낮은 실적 목록 (클릭 시 해당 실적의 저하 요인 펼침) ──
+function buildLowOeeRecordsHtml(recs) {
+  if (recs.length < 2) return '';
+  const low = recs.map(r => ({ r, oee: r.avail * r.perf * r.qual * 100 }))
+    .filter(x => x.oee < 85).sort((a, b) => a.oee - b.oee).slice(0, 10);
+  const header = `<div style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px;margin:14px 0 8px">OEE 목표 미달 실적 <span style="font-weight:400;letter-spacing:0">(낮은순 · 클릭 시 저하 요인)</span></div>`;
+  if (!low.length) return header + `<div style="text-align:center;padding:12px;color:var(--accent3);font-size:12px">모든 실적이 목표(85%) 이상입니다</div>`;
+  const rows = low.map(({ r, oee }) => {
+    const idx = RECORDS.indexOf(r);
+    const b = calcOeeLossBreakdown([r]);
+    const main = getOeeFactors(b)[0];
+    // 주요 손실이 전체 손실에서 차지하는 비중 + 가용 손실이면 대표 손실코드
+    const share = b.total > 0 ? Math.round(main.min / b.total * 100) : 0;
+    const topCode = main.key === 'avail' && b.codeList[0]
+      ? (LOSS_CODES.find(c => c.code === b.codeList[0].code)?.name || b.codeList[0].code) : '';
+    const noProd = !(r.qty > 0)
+      ? `<span style="font-size:10px;font-weight:700;color:var(--danger);background:rgba(255,64,96,0.12);border-radius:8px;padding:1px 6px;flex-shrink:0">생산 0</span>` : '';
+    return `<div class="hist-row" onclick="OA.toggleLowOeeRecord(${idx})" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 8px;border-bottom:1px solid var(--border);font-size:12px">
+        <span style="font-family:var(--mono);flex-shrink:0">${r.date}</span>
+        <span style="color:var(--muted);flex-shrink:0">${shiftLabel(r.shift) || ''}</span>
+        <span style="font-family:var(--mono);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.partNo}</span>
+        ${noProd}
+        <span style="font-size:11px;color:${main.col};flex-shrink:0" title="전체 손실 중 이 요인이 차지하는 비율">${main.label} ${share}%${topCode ? ` · ${topCode}` : ''}</span>
+        <span class="${oeeClass(oee)}" style="font-family:var(--mono);font-weight:700;min-width:78px;text-align:right;flex-shrink:0">OEE ${oee.toFixed(1)}%</span>
+      </div>
+      <div id="low-oee-detail-${idx}" style="display:none;padding:0 10px 10px;background:var(--bg2);border-bottom:1px solid var(--border)"></div>`;
+  }).join('');
+  return header + `<div>${rows}</div>`;
+}
+
+function toggleLowOeeRecord(idx) {
+  const el = document.getElementById('low-oee-detail-' + idx);
+  if (!el) return;
+  const open = el.style.display === 'none';
+  document.querySelectorAll('[id^="low-oee-detail-"]').forEach(x => { x.style.display = 'none'; });
+  if (!open || !RECORDS[idx]) return;
+  el.innerHTML = buildOeeFactorHtml([RECORDS[idx]]);
+  el.style.display = 'block';
+}
+
+// ── 분석 드릴다운: 불량 유형 파레토 (많은 순 막대 + 누적 비율) ──
+// 불량 유형 막대 아래 — 그 유형이 나온 품번과 수량 (많은 순)
+function partChipsHtml(parts) {
+  const list = Object.entries(parts || {}).filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1]);
+  if (!list.length) return '';
+  return `<div style="display:flex;flex-wrap:wrap;gap:4px;margin:-2px 0 8px 104px">
+    ${list.map(([no, q]) => {
+      const name = PRODUCTS.find(p => p.no === no)?.name || '';
+      return `<span title="${escapeHtml(name)}" style="font-size:10px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:1px 7px;white-space:nowrap">
+        <span style="font-family:var(--mono);color:var(--accent)">${escapeHtml(no)}</span> <b style="color:var(--danger)">${q.toLocaleString()}</b></span>`;
+    }).join('')}
+  </div>`;
+}
+
+function buildDefectParetoHtml(recs) {
+  const map = {};
+  const byPart = {}; // 유형별 → 품번별 수량
+  let typed = 0;
+  recs.forEach(r => (r.defects || []).forEach(d => {
+    const q = d.qty || 0;
+    map[d.code] = (map[d.code] || 0) + q;
+    typed += q;
+    const parts = byPart[d.code] ||= {};
+    parts[r.partNo] = (parts[r.partNo] || 0) + q;
+  }));
+  const totalDefect = recs.reduce((a, r) => a + (r.defect || 0), 0);
+  const multiPart = new Set(recs.map(r => r.partNo)).size > 1; // 품번별 분석처럼 품번이 하나면 품번 표시 생략
+  const header = `<div style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px;margin:14px 0 8px">불량 유형 파레토</div>`;
+  if (!typed) return header + `<div style="text-align:center;padding:12px;color:var(--muted);font-size:12px">${totalDefect ? `불량 ${totalDefect}개 — 유형별 입력 없음 (실적 입력 시 '불량 유형별 수량'을 입력하세요)` : '불량 없음'}</div>`;
+  const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
+  const max = entries[0][1];
+  let cum = 0;
+  const rows = entries.map(([code, qty]) => {
+    cum += qty;
+    const info = DEFECT_CODES.find(c => c.code === code) || { name: code, emoji: '🧪' };
+    const cumPct = Math.round(cum / typed * 100);
+    return `<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:5px">
+      <span style="min-width:96px;max-width:45%;flex-shrink:0;word-break:keep-all;overflow-wrap:anywhere">${escapeHtml(info.name)}</span>
+      <div style="flex:1;height:14px;background:var(--border);border-radius:3px;overflow:hidden">
+        <div style="height:100%;width:${Math.round(qty / max * 100)}%;background:var(--danger);border-radius:3px"></div>
+      </div>
+      <span style="font-family:var(--mono);font-weight:700;width:52px;text-align:right;flex-shrink:0">${qty.toLocaleString()}개</span>
+      <span style="font-family:var(--mono);color:${cumPct <= 80 ? 'var(--danger)' : 'var(--muted)'};width:56px;text-align:right;flex-shrink:0" title="누적 비율">누적 ${cumPct}%</span>
+    </div>
+    ${multiPart ? partChipsHtml(byPart[code]) : ''}`;
+  }).join('');
+  const untyped = totalDefect - typed;
+  return header + rows +
+    `<div style="font-size:10px;color:var(--muted);margin-top:2px">※ 누적 80%까지(빨간 숫자)가 우선 개선 대상${untyped > 0 ? ` · 유형 미입력 불량 ${untyped}개 제외` : ''}</div>`;
+}
+
+// ── 분석 드릴다운: 해당 기간(또는 품번)의 생산일정 계획 대비 실적 ──
+function buildPlanVsActualHtml(key) {
+  const q = getAnalysisQuery();
+  const list = SCHEDULES.filter(s => s.date && scheduleAnalysisKey(s) === key && analysisPartMatches(s.partNo, q));
+  const header = `<div style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px;margin:14px 0 8px">계획 대비 실적</div>`;
+  if (!list.length) return header + `<div style="text-align:center;padding:12px;color:var(--muted);font-size:12px">등록된 생산일정 없음</div>`;
+  const sum = summarizeSchedules(list);
+  const col = sum.rate >= 100 ? 'var(--accent3)' : sum.rate >= 70 ? 'var(--warn)' : 'var(--danger)';
+  // 상태별로 묶어서 전체 표시 — 미달 → 진행중 → 예정 → 달성 순, 그룹 안에서는 날짜순
+  const groups = ['short', 'running', 'planned', 'done']
+    .map(st => ({ st, cfg: SCHEDULE_STATE[st], items: sum.prs.filter(x => x.pr.state === st).sort((a, b) => a.s.date.localeCompare(b.s.date) || a.s.partNo.localeCompare(b.s.partNo)) }))
+    .filter(g => g.items.length);
+  const row = ({ s, pr }) => {
+    const name = s.partName || PRODUCTS.find(p => p.no === s.partNo)?.name || '';
+    return `<div style="display:flex;align-items:center;gap:8px;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)">
+      <span style="font-family:var(--mono);flex-shrink:0;width:44px">${s.date.slice(5)}</span>
+      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+        <span style="font-family:var(--mono);font-weight:700;color:var(--accent)">${escapeHtml(s.partNo)}</span>
+        ${name ? `<span style="color:var(--muted);font-size:11px"> · ${escapeHtml(name)}</span>` : ''}
+      </span>
+      <div style="width:22%;flex-shrink:0">${scheduleProgressBar(pr)}</div>
+      <span style="font-family:var(--mono);font-weight:700;color:${pr.cfg.color};width:120px;text-align:right;flex-shrink:0">${pr.actual.toLocaleString()}/${pr.plan.toLocaleString()} (${pr.rate.toFixed(0)}%)</span>
+      <span style="font-size:11px;font-weight:700;color:${pr.cfg.color};width:62px;text-align:right;flex-shrink:0">${pr.cfg.label}</span>
+    </div>`;
+  };
+  const chips = groups.map(g => `<span style="font-size:11px;font-weight:700;color:${g.cfg.color};background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:2px 8px">${g.cfg.label} ${g.items.length}건</span>`).join('');
+  const body = groups.map(g => `
+    <details open style="margin-top:8px">
+      <summary style="cursor:pointer;font-size:12px;font-weight:700;color:${g.cfg.color};padding:4px 0">${g.cfg.label} ${g.items.length}건
+        <span style="font-weight:400;color:var(--muted)">· 실적 ${g.items.reduce((a, x) => a + x.pr.actual, 0).toLocaleString()} / 계획 ${g.items.reduce((a, x) => a + x.pr.plan, 0).toLocaleString()}</span></summary>
+      ${g.items.map(row).join('')}
+    </details>`).join('');
+  return header + `
+    <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px">
+      <span style="font-size:12px;color:var(--muted)">일정 ${list.length}건 · 실적 ${sum.actual.toLocaleString()} / 계획 ${sum.plan.toLocaleString()}</span>
+      <span style="font-family:var(--mono);font-size:18px;font-weight:700;color:${col}">${sum.rate.toFixed(1)}%</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${chips}</div>
+    ${body}
+    <div style="font-size:10px;color:var(--muted);margin-top:6px">※ 달성 = 실적 ≥ 계획 · 미달 = 날짜가 지났는데 계획 미만 · 진행중 = 오늘 이후 일정 중 실적이 있거나 가동 시작 · 예정 = 아직 실적 없음 · 실적은 같은 품번·같은 날짜 기준</div>`;
+}
+
+function showAnalysisDrilldown(key) {
+  _selectedAnalysisKey = (_selectedAnalysisKey === key) ? null : key;
+  renderAnalysis();
+}
+
+function renderDrilldownPanel(key) {
+  const panel = document.getElementById('analysisDrilldown');
+  const grouped = groupRecords(analysisPeriod);
+  const currRecs = grouped[key] || [];
+  const prevKey  = getPrevKey(key, analysisPeriod);
+  const prevRecs = prevKey ? (grouped[prevKey] || []) : [];
+  const hasPrev  = prevRecs.length > 0;
+
+  const curr = calcGroup(currRecs);
+  const prev = hasPrev ? calcGroup(prevRecs) : null;
+  const currDR = curr.qty > 0 ? curr.defect / curr.qty * 100 : 0;
+  const prevDR = prev && prev.qty > 0 ? prev.defect / prev.qty * 100 : null;
+
+  function metricDelta(cur, pre, higherIsBetter, unit='%p') {
+    if (pre === null || pre === undefined) return `<div class="drill-metric-delta" style="color:var(--muted)">—</div>`;
+    const d = cur - pre;
+    const isGood = higherIsBetter ? d >= 0 : d <= 0;
+    const col = Math.abs(d) < 0.05 ? 'var(--muted)' : isGood ? 'var(--accent3)' : 'var(--danger)';
+    const arrow = d > 0.05 ? '▲' : d < -0.05 ? '▼' : '';
+    return `<div class="drill-metric-delta" style="color:${col}">${arrow} ${d>0?'+':''}${d.toFixed(1)}${unit}</div>`;
+  }
+
+  const metrics = [
+    { lbl:'OEE',   val:curr.oee,   prev:prev?.oee,   good:true  },
+    { lbl:'가용률', val:curr.avail, prev:prev?.avail, good:true  },
+    { lbl:'성능률', val:curr.perf,  prev:prev?.perf,  good:true  },
+    { lbl:'품질률', val:curr.qual,  prev:prev?.qual,  good:true  },
+    { lbl:'불량률', val:currDR,     prev:prevDR,      good:false },
+  ];
+
+  const metricsHtml = metrics.map(m => {
+    const col = m.lbl.includes('OEE') ? (m.val>=85?'var(--accent3)':m.val>=70?'var(--warn)':'var(--danger)') : 'var(--text)';
+    return `<div class="drill-metric">
+      <div class="drill-metric-lbl">${m.lbl}</div>
+      <div class="drill-metric-val" style="color:${col}">${m.val.toFixed(1)}%</div>
+      ${metricDelta(m.val, m.prev, m.good)}
+    </div>`;
+  }).join('');
+
+  // 손실코드 비교
+  const currCodes = calcLossCodeMap(currRecs);
+  const prevCodes = calcLossCodeMap(prevRecs);
+  const allCodes  = new Set([...Object.keys(currCodes), ...Object.keys(prevCodes)]);
+
+  const codeItems = [...allCodes].map(code => {
+    const curObj = currCodes[code] || { min: 0, notes: [] };
+    const preObj = prevCodes[code] || { min: 0, notes: [] };
+    const lc  = LOSS_CODES.find(c => c.code === code) || { name: code, color:'#6b7fa3', emoji:'⚫' };
+    return { code, cur: curObj.min, pre: preObj.min, notes: curObj.notes, diff: curObj.min - preObj.min, lc };
+  }).sort((a, b) => {
+    if (_lossCodeSortMode === 'cur_asc')  return a.cur - b.cur;
+    if (_lossCodeSortMode === 'diff_desc') return b.diff - a.diff;
+    if (_lossCodeSortMode === 'diff_asc')  return a.diff - b.diff;
+    if (_lossCodeSortMode === 'name')      return a.lc.name.localeCompare(b.lc.name);
+    return b.cur - a.cur; // cur_desc (기본)
+  });
+
+  const codeHtml = codeItems.length ? codeItems.map(({ code, cur, pre, diff, notes, lc }) => {
+    let badge = '';
+    if (!pre && cur)      badge = `<span class="drill-badge" style="background:rgba(0,212,255,0.15);color:var(--accent)">NEW</span>`;
+    else if (pre && !cur) badge = `<span class="drill-badge" style="background:rgba(0,200,81,0.15);color:var(--accent3)">해소</span>`;
+    else if (!hasPrev)    badge = `<span style="color:var(--muted);font-size:11px">—</span>`;
+    else if (diff > 0)    badge = `<span style="color:var(--danger);font-weight:700;font-size:12px">▲ +${diff}분</span>`;
+    else if (diff < 0)    badge = `<span style="color:var(--accent3);font-weight:700;font-size:12px">▼ ${diff}분</span>`;
+    else                  badge = `<span style="color:var(--muted);font-size:12px">동일</span>`;
+    const noteHtml = notes.length
+      ? `<span style="color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"> · ${notes.join(' / ')}</span>`
+      : '';
+    return `<div class="drill-code-row" id="drill-code-${code}"
+        onclick="OA.toggleDrillCodeDetail('${key}','${code}')"
+        style="cursor:pointer;border-radius:6px;transition:background .15s"
+        onmouseover="this.style.background='rgba(0,212,255,0.06)'"
+        onmouseout="this.style.background=''">
+      
+      <span style="color:var(--text);font-weight:500;white-space:nowrap">${lc.name}</span>
+      ${noteHtml}
+      <span style="font-family:var(--mono);color:${lcTextColor(lc.color)};min-width:44px;text-align:right;flex-shrink:0;margin-left:auto;padding-left:6px">${cur}분</span>
+      <span style="min-width:80px;text-align:right;flex-shrink:0">${badge}</span>
+      <span style="font-size:10px;color:var(--muted);flex-shrink:0;margin-left:6px">▾</span>
+    </div>`;
+  }).join('') : `<div style="text-align:center;padding:16px;color:var(--muted)">손실코드 데이터 없음</div>`;
+
+  const isProduct = analysisPeriod === 'product';
+  const drillProduct = isProduct ? PRODUCTS.find(p=>p.no===key) : null;
+  const keyLabel = isProduct ? (key + (drillProduct?.name ? ` · ${drillProduct.name}` : ''))
+    : analysisPeriod === 'week' ? `${key} (${weekRangeLabel(key)})` : key;
+  const cmpLabel = hasPrev ? `vs ${prevKey}` : '이전 데이터 없음';
+
+  const monthlyHtml = isProduct ? buildMonthlyRunCountHtml(key) : '';
+  const rankingHtml = isProduct ? '' : buildPartRankingHtml(currRecs);
+
+  panel.style.display = 'block';
+  panel.innerHTML = `<div class="drill-panel">
+    <div class="drill-header">
+      <div class="drill-title">${keyLabel}</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:11px;color:var(--muted)">${cmpLabel}</span>
+        <button class="drill-close" onclick="OA.showAnalysisDrilldown('${key}')">✕ 닫기</button>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px;margin-bottom:8px">지표 비교</div>
+    <div class="drill-metrics">${metricsHtml}</div>
+    ${buildOeeFactorHtml(currRecs)}
+    ${buildLowOeeRecordsHtml(currRecs)}
+    ${buildPlanVsActualHtml(key)}
+    ${buildDefectParetoHtml(currRecs)}
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 6px">
+      <div style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px">손실코드 분석</div>
+      <select class="dash-filter-select" style="font-size:11px;padding:3px 6px;width:auto" onchange="OA.setLossCodeSort(this.value)">
+        <option value="cur_desc"${_lossCodeSortMode==='cur_desc'?' selected':''}>시간 많은순</option>
+        <option value="cur_asc"${_lossCodeSortMode==='cur_asc'?' selected':''}>시간 적은순</option>
+        <option value="diff_desc"${_lossCodeSortMode==='diff_desc'?' selected':''}>▲ 증가 많은순</option>
+        <option value="diff_asc"${_lossCodeSortMode==='diff_asc'?' selected':''}>▼ 감소 많은순</option>
+        <option value="name"${_lossCodeSortMode==='name'?' selected':''}>코드명순</option>
+      </select>
+    </div>
+    <div>${codeHtml}</div>
+    ${rankingHtml}
+    ${monthlyHtml}
+  </div>`;
+}
+
+// ── 품번별 생산 랭킹 (기간 드릴다운용) ──
+function buildPartRankingHtml(recs) {
+  const map = {};
+  recs.forEach(r => {
+    if (!r.partNo) return;
+    if (!map[r.partNo]) map[r.partNo] = { qty: 0, count: 0 };
+    map[r.partNo].qty += (r.qty || 0);
+    map[r.partNo].count++;
+  });
+  const entries = Object.entries(map).sort((a, b) => b[1].qty - a[1].qty);
+  const header = `<div style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px;margin:14px 0 8px">품번별 생산 랭킹</div>`;
+  if (!entries.length) return header + `<div style="text-align:center;padding:16px;color:var(--muted)">생산 데이터 없음</div>`;
+  const maxQty = Math.max(...entries.map(([, v]) => v.qty));
+  const medals = ['', '', ''];
+  const rows = entries.map(([no, v], i) => {
+    const p = PRODUCTS.find(x => x.no === no);
+    const lineNames = LINES.filter(l => (l.partNos || []).includes(no)).map(l => l.name).join(', ') || '미배정';
+    const label = p?.name ? `${no} · ${p.name}` : no;
+    const pct = maxQty > 0 ? Math.round(v.qty / maxQty * 100) : 0;
+    const rankBadge = medals[i] || `${i + 1}`;
+    return `<div style="margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
+        <span style="width:20px;flex-shrink:0;text-align:center;font-size:12px">${rankBadge}</span>
+        <span style="flex:1;min-width:0;font-size:12px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${label}">${label}</span>
+        <span style="flex-shrink:0;font-size:10px;color:var(--muted)">${lineNames}</span>
+        <span style="flex-shrink:0;font-weight:700;font-family:var(--mono);font-size:12px;color:var(--accent)">${v.qty.toLocaleString()}개</span>
+      </div>
+      <div style="height:6px;background:var(--bg2);border-radius:3px;overflow:hidden;margin-left:28px">
+        <div style="height:100%;width:${pct}%;background:var(--accent);border-radius:3px"></div>
+      </div>
+    </div>`;
+  }).join('');
+  return header + `<div>${rows}</div>`;
+}
+
+// ── 품번별 월 가동 횟수 ──
+function buildMonthlyRunCountHtml(partNo) {
+  const map = {};
+  RECORDS.forEach(r => {
+    if (r.partNo !== partNo) return;
+    const m = r.date.slice(0, 7);
+    if (!map[m]) map[m] = { count: 0, qty: 0 };
+    map[m].count++;
+    map[m].qty += r.qty;
+  });
+  const entries = Object.entries(map).sort((a, b) => b[0].localeCompare(a[0]));
+  const header = `<div style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px;margin:14px 0 8px">월별 가동 횟수</div>`;
+  if (!entries.length) return header + `<div style="text-align:center;padding:16px;color:var(--muted)">월별 데이터 없음</div>`;
+  const maxCount = Math.max(...entries.map(([, v]) => v.count));
+  const rows = entries.map(([m, v]) => {
+    const pct = Math.round(v.count / maxCount * 100);
+    return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <div style="width:64px;flex-shrink:0;font-family:var(--mono);font-size:12px;color:var(--text)">${m}</div>
+      <div style="flex:1;height:18px;background:var(--bg2);border-radius:4px;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:var(--accent);border-radius:4px"></div>
+      </div>
+      <div style="width:52px;text-align:right;flex-shrink:0;font-weight:700;font-family:var(--mono);font-size:12px">${v.count}회</div>
+      <div style="width:76px;text-align:right;flex-shrink:0;color:var(--muted);font-size:11px">${v.qty.toLocaleString()}개</div>
+    </div>`;
+  }).join('');
+  return header + rows;
+}
+
+// ── 손실코드 라인별 드릴다운 ──
+function toggleDrillCodeDetail(key, code) {
+  const existing = document.getElementById('drill-line-detail-' + code);
+  if (existing) { existing.remove(); return; }
+
+  // 다른 열린 라인 상세 닫기
+  document.querySelectorAll('[id^="drill-line-detail-"]').forEach(el => el.remove());
+
+  const grouped  = groupRecords(analysisPeriod);
+  const currRecs = grouped[key] || [];
+
+  // 라인별 손실 시간 + 사유 집계
+  const lineMap = {};
+  currRecs.forEach(r => {
+    const lc = (r.lossCodes || []).find(l => l.code === code && l.min > 0);
+    if (!lc) return;
+    const matched = LINES.filter(l => (l.partNos || []).includes(r.partNo)).map(l => l.name);
+    const labels  = matched.length ? matched : ['미배정'];
+    const note    = (lc.note || '').trim();
+    labels.forEach(name => {
+      if (!lineMap[name]) lineMap[name] = { min: 0, notes: [] };
+      lineMap[name].min += lc.min;
+      if (note && !lineMap[name].notes.includes(note)) lineMap[name].notes.push(note);
+    });
+  });
+
+  const entries = Object.entries(lineMap).sort((a, b) => b[1].min - a[1].min);
+  if (!entries.length) return;
+
+  const maxMin    = entries[0][1].min;
+  const barColors = ['var(--accent)', 'var(--accent2)', 'var(--accent3)', 'var(--warn)', 'var(--violet)'];
+
+  const rows = entries.map(([name, data], i) => {
+    const pct      = Math.round(data.min / maxMin * 100);
+    const col      = barColors[i % barColors.length];
+    const noteHtml = data.notes.length
+      ? `<div style="margin-top:3px;display:flex;flex-wrap:wrap;gap:4px">
+          ${data.notes.map(n => `<span style="font-size:10px;color:var(--muted);background:rgba(255,255,255,0.06);border-radius:4px;padding:1px 6px">${n}</span>`).join('')}
+        </div>`
+      : '';
+    return `<div style="display:flex;align-items:center;gap:8px">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${name}</div>
+        ${noteHtml}
+      </div>
+      <div style="flex:2;height:5px;background:var(--border);border-radius:3px;overflow:hidden;flex-shrink:0">
+        <div style="height:100%;width:${pct}%;background:${col};border-radius:3px"></div>
+      </div>
+      <div style="font-family:var(--mono);font-size:12px;font-weight:700;color:${col};min-width:44px;text-align:right;flex-shrink:0">${data.min}분</div>
+      <div style="font-size:10px;color:var(--muted);min-width:28px;text-align:right;flex-shrink:0">${pct}%</div>
+    </div>`;
+  }).join('');
+
+  const detail = `<div id="drill-line-detail-${code}"
+    style="margin:2px 0 6px 22px;padding:10px 12px;background:var(--bg2);border-left:2px solid var(--accent);border-radius:0 8px 8px 0;display:flex;flex-direction:column;gap:7px;animation:drill-in .15s ease">
+    <div style="font-size:10px;font-weight:700;color:var(--accent);letter-spacing:1px;margin-bottom:2px">라인별 손실 (내림차순)</div>
+    ${rows}
+  </div>`;
+
+  const codeRow = document.getElementById('drill-code-' + code);
+  if (codeRow) codeRow.insertAdjacentHTML('afterend', detail);
+}
+
+return {load,show,summary,status,setDowntimeListOpen,showAnalysisDrilldown,toggleInactiveList,clearAnalysisSelection,openDowntimeLineModal,escapeHtml,toggleLowOeeRecord,toggleDrillCodeDetail,setLossCodeSort,setAnalysisPeriod,renderAnalysis,toggleAnalysisChart,toggleDowntimePanel,renderDowntimeAnalysis,setDowntimeView,toggleLineCapaPanel,renderLineCapaAnalysis,closeDowntimeLineModal};
+})();
+
+// ══════ 업무 KPI (생산기술 연간 KPI : 목표 · 월별 실적 · 달성률) ══════
+// db.workKpis : [{id,year,cat,name,src,unit,dir:'up'|'down',agg:'sum'|'avg'|'last',target,base,weight,note,months:{1..12}}]
+// src = manual(월별 입력) · KPI_DEFS 의 k(정비 기록 자동, 목표는 통계 탭과 공용) · projDoc / projAll(프로젝트 자동)
+const WK_CATS=['공정문서','공정설계','OEE','C/T 단축','프로그램 개발','고장수리 관리','기타'];
+const WK_AGG={sum:'월 합계',avg:'월 평균',last:'최근 월 값 (누적 입력)'};
+const WK_PROJ={projDoc:'공정문서 완료율 (프로젝트)',projAll:'프로젝트 평균 진행률'};
+const WK_OEE={k:'oee',u:'%',hi:true,dec:1};   // 생산 실적 자동 (분석 탭과 같은 계산)
+const wkAuto=it=>wkDef(it)||(it.src==='oee'?WK_OEE:null);   // 월별 값까지 자동인 KPI
+const WK_PRESET=[
+  {cat:'공정문서',name:'공정문서 완료율',src:'projDoc',target:100},
+  {cat:'공정설계',name:'공정설계 · 프로젝트 진행률',src:'projAll',target:100},
+  {cat:'OEE',name:'설비종합효율 (OEE)',src:'oee'},
+  {cat:'C/T 단축',name:'C/T 단축률',src:'manual',unit:'%',dir:'up',agg:'last'},
+  {cat:'프로그램 개발',name:'프로그램 개발 완료',src:'manual',unit:'건',dir:'up',agg:'sum'},
+  {cat:'고장수리 관리',name:'MTBF (평균 고장 간격)',src:'mtbf'},
+  {cat:'고장수리 관리',name:'MTTR (평균 수리시간)',src:'mttr'},
+];
+let wkYear=null, wkEditId=null;
+const wkOpen=new Set();
+const wkNewId=()=>Math.max(Date.now(),...(db.workKpis||[]).map(x=>x.id+1));   // 겹치지 않는 id
+const wkCy=()=>+localToday().slice(0,4);
+const wkNum=v=>{const n=parseFloat(v);return isNaN(n)?null:n;};
+const wkDef=it=>KPI_DEFS.find(d=>d.k===it.src);
+const wkUnit=it=>{const d=wkDef(it);return d?d.u:WK_PROJ[it.src]||it.src==='oee'?'%':(it.unit||'');};
+const wkItems=y=>(db.workKpis||[]).filter(x=>x.year===y);
+function wkFmt(it,v){
+  if(v==null||!isFinite(v)) return '—';
+  const d=wkDef(it);
+  return d?kpiFmt(d,v):(+(+v).toFixed(2)).toLocaleString('ko-KR')+wkUnit(it);
+}
+// 실적 : {v 값, n 마지막 입력 월, t 설명}
+function wkActual(it){
+  const d=wkDef(it);
+  if(d){
+    const a=kpiYearActual(it.year);
+    if(!a) return {v:null,t:'정비 기록 없음'};
+    const few=a.partial&&a.days<30, v=kpiVal(d,a);
+    return {v,a,few,t:few?'집계 중 — 30일 이후부터 평가':v==null?(d.k==='mttr'?'수리시간 기록 없음':'고장 · 정비 0건'):'정비 기록 자동 집계'+(d.count&&a.partial?' · 연환산':'')};
+  }
+  if(it.src==='oee'){
+    const o=OA.summary(it.year), st=OA.status();
+    return o?{v:o.v,t:`생산 실적 ${o.n.toLocaleString()}건 자동 집계`+(st.err?' · 연결 안 됨 (마지막으로 받은 값)':'')}
+      :{v:null,t:st.loading?'생산 실적 불러오는 중…':st.err?'생산 실적을 불러오지 못했습니다':it.year+'년 생산 실적 없음'};
+  }
+  if(WK_PROJ[it.src]){
+    const list=(db.projects||[]).filter(p=>String(p.due||p.date||'').slice(0,4)===String(it.year));
+    if(!list.length) return {v:null,t:it.year+'년 프로젝트 없음'};
+    if(it.src==='projAll') return {v:list.reduce((s,p)=>s+projPct(p),0)/list.length,t:`프로젝트 ${list.length}건 · 완료 ${list.filter(p=>projStatus(p)===2).length}건`};
+    const all=list.length*PROJ_DOCS.length, done=list.reduce((s,p)=>s+PROJ_DOCS.filter(x=>p.docs&&p.docs[x.k]===2).length,0);
+    return {v:done/all*100,t:`문서 ${done} / ${all}건 완료 (프로젝트 ${list.length}건)`};
+  }
+  const ms=Object.entries(it.months||{}).map(([m,v])=>[+m,wkNum(v)]).filter(x=>x[1]!=null).sort((a,b)=>a[0]-b[0]);
+  if(!ms.length) return {v:null,t:'실적 미입력'};
+  const n=ms[ms.length-1][0], sum=ms.reduce((s,x)=>s+x[1],0);
+  return {v:it.agg==='avg'?sum/ms.length:it.agg==='last'?ms[ms.length-1][1]:sum,n,t:`${n}월까지 ${it.agg==='avg'?'평균':it.agg==='last'?'최근 값':'합계'}`};
+}
+function wkTarget(it){const d=wkDef(it);return d?kpiTarget(d,it.year):{v:wkNum(it.target),auto:false};}
+// 달성률(%) : 합계형은 마지막 입력 월까지의 목표(연 목표 × 월/12)와 비교
+function wkEval(it){
+  const act=wkActual(it), tg=wkTarget(it), t=tg.v, d=wkDef(it);
+  let rate=null;
+  if(t!=null){
+    if(d){if(act.a&&!act.few) rate=kpiRate(d,act.v,kpiPace(d,act.a,t));}
+    else if(act.v!=null){
+      const b=it.agg==='sum'&&it.src==='manual'&&it.year>=wkCy()?t*act.n/12:t;
+      rate=it.dir==='down'&&it.src==='manual'?(act.v<=0?Infinity:b/act.v*100):(b>0?act.v/b*100:null);
+    }
+  }
+  if(rate!=null&&isNaN(rate)) rate=null;
+  // 프로젝트 진행률은 연말까지 쌓이는 값이라 진행 중인 해에는 미달이어도 '진행 중'
+  const going=!!WK_PROJ[it.src]&&it.year>=wkCy()&&rate!=null&&rate<100;
+  return {act,t,auto:tg.auto,rate,going,g:rate==null||going?null:KPI_GRADES.find(g=>rate>=g.min)};
+}
+// 작년 실적 : 작년 같은 이름의 KPI, 정비 자동은 작년 기록, 없으면 직접 입력한 값
+function wkPrev(it){
+  const d=wkDef(it);
+  if(d) return kpiVal(d,kpiYearActual(it.year-1));
+  if(it.src==='oee'){const o=OA.summary(it.year-1);if(o) return o.v;}
+  const p=wkItems(it.year-1).find(x=>x.name===it.name);
+  const v=p?wkActual(p).v:null;
+  return v!=null?v:wkNum(it.base);
+}
+// 정비 자동 KPI 의 월별 값 : 연 실적과 같은 산식으로 그 달만
+function wkMaintMonths(it,d){
+  if(d===WK_OEE){const o=OA.summary(it.year);return Array.from({length:12},(_,i)=>({m:i+1,v:o&&o.m[i+1]!=null?o.m[i+1]:null,txt:''}));}
+  return Array.from({length:12},(_,i)=>{
+    const a=kpiYearActual(it.year,i+1), v=a?a[d.k]:null;
+    return {m:i+1,a,v,txt:!a||v!=null?'':d.k==='mttr'?(a.fails?'기록 없음':'고장 0건'):d.k==='mtbm'?'정비 0건':'고장 0건'};
+  });
+}
+// 종합 달성률 : 가중치 평균 (가중치가 하나도 없으면 단순 평균), 항목별 최대 120% 까지만 반영 · 진행 중 · 대기 항목 제외
+function wkTotal(ev){
+  const anyW=ev.some(x=>x.it.weight>0), wOf=x=>anyW?(x.it.weight>0?+x.it.weight:0):1;
+  const rated=ev.filter(x=>x.e.rate!=null&&!x.e.going), W=rated.reduce((s,x)=>s+wOf(x),0);
+  return {anyW,rated,total:W>0?rated.reduce((s,x)=>s+wOf(x)*Math.min(x.e.rate,120),0)/W:null,wSum:ev.reduce((s,x)=>s+(x.it.weight>0?+x.it.weight:0),0)};
+}
+const wkSorted=y=>wkItems(y).sort((a,b)=>WK_CATS.indexOf(a.cat)-WK_CATS.indexOf(b.cat)||a.id-b.id);
+const wkStTxt=e=>e.g?e.g.t:e.going?'진행 중':e.t==null?'목표 없음':'대기';
+// 달성률 막대그래프 (Excel 첨부용 · 흰 배경)
+function wkChartPNG(ev){
+  const col={g:'#15803d',b:'#3949ab',a:'#d97706',r:'#b91c1c'}, rh=34, w=860, h=56+ev.length*rh, L=250, R=90, S=2;
+  const c=document.createElement('canvas');c.width=w*S;c.height=h*S;
+  const g=c.getContext('2d'), F='"맑은 고딕",sans-serif', X=p=>L+(w-L-R)*p/120;
+  g.scale(S,S);g.fillStyle='#fff';g.fillRect(0,0,w,h);g.textBaseline='middle';
+  g.fillStyle='#1e293b';g.font='bold 14px '+F;g.fillText('KPI 달성률',10,18);
+  ev.forEach(({it,e},i)=>{
+    const y=44+i*rh;let n=it.name;
+    g.font='12px '+F;g.fillStyle='#1e293b';
+    if(g.measureText(n).width>L-24){while(n&&g.measureText(n+'…').width>L-24) n=n.slice(0,-1);n+='…';}
+    g.fillText(n,10,y+10);
+    g.fillStyle='#e2e8f0';g.fillRect(L,y,w-L-R,20);
+    if(e.rate!=null){g.fillStyle=e.g?col[e.g.c]:'#94a3b8';g.fillRect(L,y,X(Math.max(0,Math.min(e.rate,120)))-L,20);}
+    g.fillStyle='#1e293b';g.font='bold 12px '+F;g.fillText(e.rate==null?wkStTxt(e):kpiRateTxt(e.rate),w-R+8,y+10);
+  });
+  g.strokeStyle='#1e293b';g.setLineDash([5,4]);g.beginPath();g.moveTo(X(100),34);g.lineTo(X(100),h-4);g.stroke();
+  g.font='11px '+F;g.textAlign='center';g.fillText('목표 100%',X(100),24);
+  return {base64:c.toDataURL('image/png'),w,h};
+}
+function xrSpecsKpi(y){
+  const ev=wkSorted(y).map(it=>({it,e:wkEval(it)})), {anyW,total,rated,wSum}=wkTotal(ev);
+  const rd=v=>v==null||!isFinite(v)?null:+(+v).toFixed(2), nf=v=>Number.isInteger(v)?'#,##0':'#,##0.0#';
+  const TAG={g:'g',b:'g',a:'a',r:'r'}, grade=total==null?null:KPI_GRADES.find(g=>total>=g.min);
+  const meta=`${y}년${y===wkCy()?' (진행 중)':''} · 출력일 ${xrDay(localToday())} · KPI ${ev.length}건`;
+  const rule=`평가: 우수 110% 이상 · 양호 100~110% · 보통 90~100% · 미흡 90% 미만\n합계형 KPI 는 진행 중인 해에 마지막 입력 월까지의 목표(연 목표 × 월 ÷ 12)와 비교 · 종합 달성률은 ${anyW?'가중치':'단순'} 평균(항목별 최대 120%), 진행 중 · 대기 항목 제외`;
+  const images=[];try{images.push(wkChartPNG(ev));}catch(e){}
+  const sum={name:y+'년 KPI 요약',title:`${y}년 생산기술 KPI 실적 보고서`,meta:meta+'\n'+rule,sumAccent:'FF5A68C0',
+    sums:[['종합 달성률',total==null?'—':Math.round(total),'0"%"',grade&&grade.c==='r'?XR.NG:grade&&grade.c==='a'?XR.AMB:XR.OK],
+      ['목표 달성',`${ev.filter(x=>x.e.rate>=100).length} / ${ev.length}`],['진행 · 대기',ev.length-rated.length,'0"건"']].concat(anyW?[['가중치 합계',rd(wSum),Number.isInteger(rd(wSum))?'0"%"':'0.0"%"',Math.abs(wSum-100)>0.01?XR.NG:null]]:[]),
+    cols:[{h:'업무 구분',w:14},{h:'KPI',w:26},{h:'단위',w:6,al:'center'},{h:'가중치(%)',w:9,al:'right'},{h:`${y-1}년 실적`,w:12,al:'right'},{h:`${y}년 목표`,w:12,al:'right'},{h:`${y}년 실적`,w:12,al:'right'},
+      {h:'달성률',w:10,al:'right',fmt:'0"%"'},{h:'평가',w:9,al:'center'},{h:'실적 기준',w:26},{h:'비고',w:24}],
+    rows:ev.map(({it,e})=>{
+      const pv=rd(wkPrev(it)), t=rd(e.t), v=rd(e.act.v);
+      return {vals:[it.cat,it.name,wkUnit(it),it.weight>0?it.weight:'',pv??'—',t??'—',v??'—',e.rate==null?'—':isFinite(e.rate)?Math.round(e.rate):'초과 달성',wkStTxt(e),e.act.t+(e.auto?' · 목표 자동':''),it.note||''],
+        fmts:{4:nf(pv),5:nf(t),6:nf(v)},tag:{8:e.g?TAG[e.g.c]:'m'},font:{1:{bold:true},6:{bold:true},7:{bold:true}}};
+    }),images,
+    footer:'※ 본 문서는 설비관리 시스템에서 자동 생성되었습니다.'};
+  const mon={name:y+'년 월별 실적',title:`${y}년 KPI 월별 실적`,meta:meta+' · 초록 = 월 기준 목표 달성, 주황 = 미달\n정비 자동 KPI 는 정비 이력에서 월별로 계산 · MTBF · MTTR · 정비비용 월 목표는 작년 수준에서 매달 개선 · 프로젝트 자동 KPI 는 완료 날짜가 없어 월별 값 없음 · 비율 · 평균 지표는 월별 값의 평균이 연 실적과 다를 수 있음',
+    cols:[{h:'업무 구분',w:14},{h:'KPI',w:26},{h:'단위',w:6,al:'center'},...Array.from({length:12},(_,i)=>({h:(i+1)+'월',w:8,al:'right'})),{h:'연 실적',w:11,al:'right'},{h:'연 목표',w:11,al:'right'}],
+    rows:ev.flatMap(({it,e})=>{
+      const d=wkAuto(it), man=it.src==='manual', T=e.t==null||(man&&it.agg==='last')?Array(12).fill(null):d?wkMonthTargets(it,d,e.t):Array(12).fill(it.agg==='sum'?e.t/12:e.t), hi=d?d.hi:it.dir!=='down';
+      const ms=d?wkMaintMonths(it,d):Array.from({length:12},(_,i)=>({v:man?wkNum((it.months||{})[i+1]):null,txt:''}));
+      const t=rd(e.t), v=rd(e.act.v), fmts={15:nf(v),16:nf(t)}, font={1:{bold:true},15:{bold:true}};
+      ms.forEach((x,i)=>{const n=rd(x.v);fmts[i+3]=nf(n);
+        font[i+3]=n==null?{color:{argb:XR.FAINT}}:T[i]==null?{}:{color:{argb:(hi?x.v>=T[i]:x.v<=T[i])?XR.OK:XR.AMB}};});
+      const row={vals:[it.cat,it.name,wkUnit(it),...ms.map(x=>rd(x.v)??x.txt),v??'—',t??'—'],fmts,font};
+      if(!d||T[0]==null) return [row];
+      // 자동 KPI 는 바로 아래 줄에 월 목표
+      const mu={color:{argb:XR.MUTED}};
+      return [row,{vals:[it.cat,'└ 월 목표',wkUnit(it),...T.map(rd),'',t],fill:'FFF8FAFC',fmts:Object.fromEntries([...T,t].map((x,i)=>[i<12?i+3:16,nf(rd(x))])),font:Object.fromEntries(Array.from({length:17},(_,i)=>[i,mu]))}];
+    }),
+    footer:'※ 본 문서는 설비관리 시스템에서 자동 생성되었습니다.'};
+  return [sum,mon];
+}
+async function exportKpiXLSX(){
+  const y=wkYear||wkCy();
+  if(!wkItems(y).length){toast(y+'년 KPI 없음','w');return;}
+  if(wkItems(y).some(x=>x.src==='oee')) await OA.load();
+  await xrExport(xrSpecsKpi(y),`생산기술KPI_${y}년_${localToday()}.xlsx`,`${y}년 KPI 보고서 Excel 다운로드 완료`);
+}
+// 자동 KPI 의 월 목표 : 정비 지표는 통계 탭과 같은 계산, OEE 는 매달 연 목표
+const wkMonthTargets=(it,d,t)=>wkDef(it)?kpiMonthTargets(d,it.year):Array(12).fill(t);
+// 월별 막대 (KPI 탭 · 통계 탭 공용) : 연 실적과 같은 산식, 점선 = 월 목표
+function wkMonthChart(it,d,t){
+  const cur=localToday().slice(0,7), T=wkMonthTargets(it,d,t), ramp=T[0]!==T[11];
+  const ms=wkMaintMonths(it,d);
+  const mx=Math.max(...ms.map(x=>x.v||0),...T.map(x=>x||0));
+  const num=v=>d.k==='cost'?capaFmt(v/10000,0)+'만':capaFmt(v,d.dec);
+  const cells=ms.map(({m,v,txt:none})=>{
+    const tm=T[m-1], ok=v!=null&&tm!=null?(d.hi?v>=tm:v<=tm):null, now=`${it.year}-${String(m).padStart(2,'0')}`===cur;
+    const txt=v!=null?num(v):none;
+    return `<div class="wk-m"><div class="wk-bar tall"><i style="height:${v>0&&mx>0?Math.max(3,v/mx*100):0}%;background:${ok==null?'var(--blue)':ok?'var(--green)':'var(--ev-prog)'};"></i>${tm>0&&mx>0?`<em style="bottom:${tm/mx*100}%;"></em>`:''}</div><label>${m}월${now?'*':''}</label><div class="wk-v${v==null?' none':''}">${txt}</div>${tm!=null?`<div class="wk-t">목표 ${num(tm)}</div>`:''}</div>`;
+  }).join('');
+  return `<div class="wk-months">${cells}</div>
+    <div class="wk-info">단위 ${d.k==='cost'?'만원':d.u}${T[0]!=null?` · 점선 = 월 목표 ${ramp?`<b>${kpiFmt(d,T[0])}</b>(1월) → <b>${kpiFmt(d,T[11])}</b>(12월), ${d.count?'합계':'평균'} = 연 목표 <b>${kpiFmt(d,t)}</b>`:`<b>${kpiFmt(d,T[0])}</b>${d.count?' (연 목표 ÷ 12)':''}`} · <b style="color:var(--green);">초록</b> 달성 · <b style="color:var(--ev-prog);">주황</b> 미달`:''}${ms.some(x=>`${it.year}-${String(x.m).padStart(2,'0')}`===cur)?' · * 이번 달은 오늘까지':''}</div>`;
+}
+// OEE 자동 KPI 가 있으면 생산 실적을 받아 다시 그림 (입력 중이면 그대로 둠)
+async function wkLoadOee(){
+  if(!(db.workKpis||[]).some(x=>x.src==='oee')) return;
+  await OA.load();
+  const p=document.getElementById('page-kpi'), a=document.activeElement;
+  if(p.classList.contains('active')&&!(a&&a.tagName==='INPUT'&&p.contains(a))) renderWorkKpi();
+}
+function wkSetYear(y){wkYear=y;renderWorkKpi();}
+function wkToggle(id){if(wkOpen.has(id)) wkOpen.delete(id); else wkOpen.add(id);renderWorkKpi();}
+function wkSetMonth(id,m,v){
+  const it=(db.workKpis||[]).find(x=>x.id===id);if(!it) return;
+  const n=wkNum(v);
+  it.months=Object.assign({},it.months);
+  if(n==null) delete it.months[m]; else it.months[m]=n;
+  save();
+  const f=document.activeElement&&document.activeElement.id;   // 다음 칸으로 이동한 포커스 유지
+  renderWorkKpi();
+  const el=f&&document.getElementById(f);if(el) el.focus();
+}
+function wkAddPreset(){
+  const y=wkYear||wkCy(), t=wkNewId();
+  db.workKpis=(db.workKpis||[]).concat(WK_PRESET.map((p,i)=>Object.assign({id:t+i,year:y,months:{}},p)));
+  save();renderWorkKpi();wkLoadOee();toast('기본 KPI 추가 — 목표를 입력해 주세요');
+}
+// 작년 KPI 가져오기 : 달성한 항목은 작년 실적에서 5% 개선, 미달 항목은 작년 목표 유지
+function wkCopyPrev(){
+  const y=wkYear||wkCy(), t=wkNewId();
+  db.workKpis=(db.workKpis||[]).concat(wkItems(y-1).map((p,i)=>{
+    const e=wkEval(p), o=Object.assign({},p,{id:t+i,year:y,months:{},base:e.act.v==null?null:+(+e.act.v).toFixed(2)});
+    if((p.src==='manual'||p.src==='oee')&&e.act.v!=null&&(e.t==null||e.rate>=100)){
+      let v=e.act.v*(p.dir==='down'?1-KPI_STEP:1+KPI_STEP);
+      if(wkUnit(p)==='%'&&p.dir!=='down'&&e.act.v<=100) v=Math.min(v,100);
+      o.target=p.unit==='건'?(p.dir==='down'?Math.floor(v):Math.ceil(v)):+v.toFixed(2);
+    }
+    return o;
+  }));
+  save();renderWorkKpi();toast(`${y-1}년 KPI 를 가져왔습니다 — 목표를 확인해 주세요`);
+}
+function renderWorkKpi(){
+  const box=document.getElementById('wkContent'), yEl=document.getElementById('wkYears');
+  if(!box||!yEl) return;
+  const cy=wkCy(), Y=wkYear||cy;
+  const years=[...new Set([cy+1,cy,Y,...(db.workKpis||[]).map(x=>x.year)])].sort((a,b)=>b-a);
+  yEl.innerHTML=yearSelectHtml(years,Y,cy,'wkSetYear');
+  const items=wkSorted(Y);
+  if(!items.length){
+    box.innerHTML=`<div class="empty"><span class="empty-icon"></span>${Y}년 KPI 없음</div>
+      ${wkItems(Y-1).length?`<button class="btn-primary" onclick="wkCopyPrev()">${Y-1}년 KPI 가져오기 (목표 자동 설정)</button>`:''}
+      <button class="${wkItems(Y-1).length?'btn-ghost':'btn-primary'}" onclick="wkAddPreset()">생산기술 기본 KPI 불러오기</button>
+      <div class="kpiy-note">공정문서 · 공정설계 · OEE · C/T 단축 · 프로그램 개발 · MTBF · MTTR 항목이 만들어집니다. 필요 없는 항목은 눌러서 펼친 뒤 삭제하면 됩니다.</div>`;
+    return;
+  }
+  const ev=items.map(it=>({it,e:wkEval(it)}));
+  const {anyW,total,rated,wSum}=wkTotal(ev);
+  const tg=total==null?null:KPI_GRADES.find(g=>total>=g.min);
+  const col={g:'var(--green)',b:'var(--blue)',a:'var(--ev-prog)',r:'var(--red)'};
+  const tile=(l,v,c)=>`<div class="eq-stat"><div class="eq-stat-label" style="letter-spacing:0;">${l}</div><div class="eq-stat-val eq-sum-val" style="color:${c};">${v}</div></div>`;
+  let h=`<div class="eq-stat-row">${tile('종합 달성률',total==null?'—':Math.round(total)+'%',tg?col[tg.c]:'var(--muted)')}${tile('목표 달성',`${ev.filter(x=>x.e.rate>=100).length} / ${items.length}`,'var(--blue)')}${tile('진행 · 대기',(items.length-rated.length)+'건','var(--muted2)')}</div>`;
+  if(anyW&&Math.abs(wSum-100)>0.01) h+=`<div class="kpiy-note" style="color:var(--red);">가중치 합계가 ${+wSum.toFixed(1)}% 입니다 (100% 권장)</div>`;
+  h+=ev.map(({it,e})=>{
+    const open=wkOpen.has(it.id), c=e.g?col[e.g.c]:'var(--blue)', w=e.rate==null?0:Math.min(e.rate,120)/120*100;
+    const badge=e.g?`<span class="kg ${e.g.c}">${e.g.t}</span>`:`<span class="kg" style="color:var(--muted);">${wkStTxt(e)}</span>`;
+    let body='';
+    if(open){
+      const pv=wkPrev(it), d=wkDef(it), ms=it.months||{}, mx=Math.max(...Object.values(ms).map(Number),0);
+      body=`<div class="wk-body">
+        <div class="wk-info">${projEsc(e.act.t)}${pv!=null?` · 작년 실적 <b>${wkFmt(it,pv)}</b>`:''}${it.weight>0?` · 가중치 <b>${it.weight}%</b>`:''}</div>
+        ${it.src==='manual'?`<div class="wk-months">${Array.from({length:12},(_,i)=>{const m=i+1,v=ms[m];return `<div class="wk-m"><div class="wk-bar"><i style="height:${v>0&&mx>0?Math.max(4,v/mx*100):0}%;"></i></div><label for="wkM_${it.id}_${m}">${m}월</label><input id="wkM_${it.id}_${m}" type="number" inputmode="decimal" step="any" value="${v??''}" onchange="wkSetMonth(${it.id},${m},this.value)"></div>`;}).join('')}</div>`
+          :`${(d&&e.act.a)||(it.src==='oee'&&e.act.v!=null)?wkMonthChart(it,wkAuto(it),e.t):''}<div class="wk-info">${it.src==='oee'?'조립생산현황 앱의 전체 실적에서 자동 계산됩니다 (분석 탭의 연별 · 월별 OEE 와 같은 값).':d?'실적은 정비 이력에서 자동 집계되고, 목표는 통계 탭의 연간 KPI 목표를 함께 사용합니다.':`완료 예정일(없으면 등록일)이 ${Y}년인 프로젝트에서 자동 집계됩니다.`}</div>`}
+        ${it.note?`<div class="wk-info" style="white-space:pre-wrap;">${projEsc(it.note)}</div>`:''}
+        <button class="btn-sm bsm-a" onclick="openWkEdit(${it.id})">수정</button>
+        <button class="btn-sm bsm-r" onclick="deleteWk(${it.id})">삭제</button>
+      </div>`;
+    }
+    return `<div class="wk-item"><div class="wk-hd" onclick="wkToggle(${it.id})">
+        <div class="wk-top"><div class="wk-name"><small>${projEsc(it.cat)}${it.src!=='manual'?' · 자동 집계':''}</small>${projEsc(it.name)}</div>${badge}<span class="wk-arr">${open?'▾':'▸'}</span></div>
+        <div class="wk-nums"><span>실적 <b>${wkFmt(it,e.act.v)}</b></span><span>목표 <b>${wkFmt(it,e.t)}</b>${e.auto?' (자동)':''}</span><span>달성률 <b style="color:${c};">${kpiRateTxt(e.rate)}</b></span></div>
+        <div class="wk-track"><i style="width:${w}%;background:${c};"></i><em></em></div>
+      </div>${body}</div>`;
+  }).join('');
+  h+=`<div class="kpiy-note" style="margin-top:10px;">막대의 세로선 = 목표 100% · <span class="kg g">우수</span> 110% 이상 · <span class="kg b">양호</span> 100~110% · <span class="kg a">보통</span> 90~100% · <span class="kg r">미흡</span> 90% 미만<br>
+    월 합계 KPI(예: 개발 건수)는 마지막 입력 월까지의 목표(연 목표 × 월 ÷ 12)와 비교합니다. 종합 달성률은 ${anyW?'가중치':'단순'} 평균이며 항목별 120% 까지만 반영하고, 진행 중 · 대기 항목은 뺍니다.</div>`;
+  box.innerHTML=h;
+}
+function wkSrcChange(){
+  const src=document.getElementById('wkSrc').value, d=KPI_DEFS.find(x=>x.k===src), man=src==='manual';
+  document.getElementById('wkManual').style.display=man?'':'none';
+  document.getElementById('wkBaseWrap').style.display=d?'none':'';
+  const t=document.getElementById('wkTargetIn');
+  t.disabled=!!d;
+  if(d){const v=kpiTarget(d,wkYear||wkCy());t.value='';t.placeholder=v.v!=null?`통계 탭 목표 ${kpiFmt(d,v.v)}`:'통계 탭에서 설정';}
+  else t.placeholder='예) 85';
+}
+function openWkEdit(id){
+  const it=id?(db.workKpis||[]).find(x=>x.id===id):null, o=it||{cat:WK_CATS[0],name:'',src:'manual',unit:'%',dir:'up',agg:'avg'};
+  wkEditId=it?it.id:null;
+  const set=(k,v)=>{document.getElementById(k).value=v??'';};
+  document.getElementById('wkCat').innerHTML=WK_CATS.map(c=>`<option>${c}</option>`).join('');
+  document.getElementById('wkSrc').innerHTML='<option value="manual">직접 입력 (월별 실적)</option><option value="oee">자동 — OEE (생산 실적)</option>'
+    +Object.entries(WK_PROJ).map(([k,l])=>`<option value="${k}">자동 — ${l}</option>`).join('')
+    +KPI_DEFS.map(d=>`<option value="${d.k}">자동 — ${d.l} (정비 기록)</option>`).join('');
+  document.getElementById('wkAgg').innerHTML=Object.entries(WK_AGG).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+  document.getElementById('wkModalTitle').textContent=`${wkYear||wkCy()}년 KPI ${it?'수정':'추가'}`;
+  set('wkCat',o.cat);set('wkName',o.name);set('wkSrc',o.src);set('wkUnitIn',o.unit);set('wkDir',o.dir||'up');set('wkAgg',o.agg||'avg');
+  set('wkTargetIn',o.target);set('wkBase',o.base);set('wkWeight',o.weight);set('wkNote',o.note);
+  document.getElementById('wkDelBtn').style.display=it?'':'none';
+  wkSrcChange();openModal('wkModal');
+}
+function saveWk(){
+  const g=k=>document.getElementById(k).value.trim(), name=g('wkName');
+  if(!name){toast('KPI 이름을 입력해 주세요','w');return;}
+  const y=wkYear||wkCy(), o={cat:g('wkCat'),name,src:g('wkSrc'),unit:g('wkUnitIn'),dir:g('wkDir'),agg:g('wkAgg'),
+    target:wkNum(g('wkTargetIn')),base:wkNum(g('wkBase')),weight:wkNum(g('wkWeight')),note:g('wkNote')};
+  if(wkItems(y).some(x=>x.name===name&&x.id!==wkEditId)){toast('같은 이름의 KPI 가 있습니다','w');return;}
+  if(!db.workKpis) db.workKpis=[];
+  const it=wkEditId&&db.workKpis.find(x=>x.id===wkEditId);
+  if(it) Object.assign(it,o); else {const id=wkNewId();db.workKpis.push(Object.assign({id,year:y,months:{}},o));wkOpen.add(id);}
+  save();closeModal('wkModal');renderWorkKpi();wkLoadOee();toast('KPI 저장 완료');
+}
+function deleteWk(id=wkEditId){
+  const it=(db.workKpis||[]).find(x=>x.id===id);if(!it) return;
+  if(!confirm(`${it.year}년 [${it.name}] KPI 를 삭제할까요?\n${it.src==='manual'?'입력한 월별 실적도 함께 삭제됩니다.':'정비 · 프로젝트 기록은 그대로 유지됩니다.'}`)) return;
+  db.workKpis=db.workKpis.filter(x=>x.id!==id);wkOpen.delete(id);
+  save();closeModal('wkModal');renderWorkKpi();toast('삭제됨','w');
 }
 
 // ══════ 통계 ══════
@@ -6210,9 +8233,11 @@ function renderStats(){
   if(_kEqSub) _kEqSub.textContent=_exN?`대 · 통계 제외 ${_exN}대`:'대';
   document.getElementById('k-maint').textContent=filteredMaints.length;
   document.getElementById('k-fail').textContent=filteredMaints.filter(m=>m.type==='고장').length;
-  document.getElementById('k-cost').textContent=fmtCost(maintCostSum(filteredMaints));
+  // 총 정비비용은 통계 제외 장비까지 전체 (정비 탭 금액과 일치)
+  const costMaints=db.maints.filter(m=>{const md=(m.start?m.start.slice(0,10):null)||m.date;return (!fFrom||md>=fFrom)&&(!fTo||md<=fTo);});
+  document.getElementById('k-cost').textContent=fmtCost(maintCostSum(costMaints));
   const kCostSub=document.getElementById('k-cost-sub');
-  if(kCostSub) kCostSub.textContent=(fFrom||fTo)?`기간 내 · 전체 ${fmtCost(maintCostSum(statMaints()))}`:'누적';
+  if(kCostSub) kCostSub.textContent=(fFrom||fTo)?`전체 장비 · 기간 내 · 누적 ${fmtCost(maintCostSum(db.maints))}`:'전체 장비 · 누적';
 
   // MTBF/MTTR 목록
   const mtEl=document.getElementById('mtbfList');
@@ -7716,7 +9741,7 @@ function getStatsExportData(all){
     eqCount:statEqs().length,
     maintCount:fm.length,
     failCount:fm.filter(m=>m.type==='고장').length,
-    totalCost:fm.reduce((s,m)=>s+(m.partCost||0),0)
+    totalCost:maintCostSum(db.maints.filter(m=>{const md=(m.start?m.start.slice(0,10):null)||m.date;return (!fFrom||md>=fFrom)&&(!fTo||md<=fTo);}))   // 전체 장비
   };
   const perEq=statEqs().map(eq=>{
     const all=fm.filter(m=>m.eqId===eq.id);
@@ -7781,7 +9806,7 @@ function exportStatsReport(){
     <div class="kpi"><span class="kl">TOTAL 장비</span><span class="kv">${d.kpi.eqCount}<small>대</small></span></div>
     <div class="kpi"><span class="kl">총 정비건</span><span class="kv">${d.kpi.maintCount}<small>건</small></span></div>
     <div class="kpi"><span class="kl">고장 건수</span><span class="kv" style="color:#b91c1c;">${d.kpi.failCount}<small>건</small></span></div>
-    <div class="kpi"><span class="kl">총 정비비용</span><span class="kv" style="color:#5a68c0;">${fmtCost(d.kpi.totalCost)}</span></div>
+    <div class="kpi"><span class="kl">총 정비비용 (전체 장비)</span><span class="kv" style="color:#5a68c0;">${fmtCost(d.kpi.totalCost)}</span></div>
   </div>`;
 
   const eqRows=d.perEq.length?d.perEq.map(e=>`<tr>
@@ -8090,7 +10115,8 @@ function xrSheet(wb,s){
       x.font=xrFont(f);
       const bg=(tg&&XR.TAG[tg][0])||(row.fills&&row.fills[i])||row.fill;
       if(bg) x.fill=xrFill(bg);
-      if(c.fmt&&typeof v==='number') x.numFmt=c.fmt;
+      const nf=(row.fmts&&row.fmts[i])||c.fmt;   // 행마다 단위가 다르면 fmts 로 지정
+      if(nf&&typeof v==='number') x.numFmt=nf;
       x.alignment={horizontal:xrAl(tg?'center':c.al),vertical:'middle'};
     });
     ws.getRow(R).height=20;R++;
@@ -8232,11 +10258,12 @@ function _eqReportList(){
   const sf=(typeof eqStatusFilter!=='undefined'?eqStatusFilter:'ALL');
   const list=db.eqs.filter(eq=>{
     const mStatus=sf==='ALL'||(eq.status||'정상')===sf;
-    if(!mStatus)return false;
+    if(!mStatus||!eqFlagMatch(eq))return false;
     if(!q)return true;
     return (eq.name||'').toLowerCase().includes(q)||(eq.serial||'').toLowerCase().includes(q)||(eq.asset||'').toLowerCase().includes(q)||(eq.loc||'').toLowerCase().includes(q)||(eq.maker||'').toLowerCase().includes(q)||(eq.power||'').toLowerCase().includes(q);
   }).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ko'));
-  return {q,sf,list};
+  const fl=eqFlagLabel();
+  return {q,sf:fl?(sf==='ALL'?'전체':sf)+' · '+fl:sf,list};
 }
 function xrSpecEq(list,meta){
   return {name:'장비',title:'설비 관리대장',meta,
@@ -8447,7 +10474,7 @@ function annualMonthDone(eq,year){
   const moved=(y,m)=>{
     if(cycle<28) return '';
     const ny=m===11?y+1:y, nm=(m+1)%12;
-    if(!annualIsTarget(cycle,nm)||own(ny,nm).length) return '';
+    if(inspOffIn(eq,ny)||!annualIsTarget(cycle,nm)||own(ny,nm).length) return '';   // 제외된 연도로는 넘기지 않음
     const ds=own(y,m);
     if(ds.length<=(annualIsTarget(cycle,m)?1:0)) return '';
     const last=ds[ds.length-1];
@@ -8472,7 +10499,7 @@ const annualExtraTip=ds=>ds&&ds.length?`${ds.map(annualMD).join(' · ')} 점검 
 
 function annualPlanData(year){
   const today=new Date();
-  const eqs=annualPlanEqs();
+  const eqs=annualPlanEqs(year);
   return eqs.map(eq=>{
     const cycle=parseInt(eq.cycle)||30, yearlyCount=Math.max(1,Math.round(365/cycle));
     let coverStart=null;   // 점검 개시일 = 설치일 + 1주기(유예기간)
@@ -8523,7 +10550,7 @@ function xrSpecsStats(d,pre=''){
   const specs=[
     {name:pre+'요약',title:'설비 정비 통계 리포트',meta,sumAccent:'FF5A68C0',sumW:1,
       sums:[['TOTAL 장비 (대)',d.kpi.eqCount,'#,##0'],['총 정비건',d.kpi.maintCount,'#,##0'],
-        ['고장 건수',d.kpi.failCount,'#,##0',XR.NG],['총 정비비용',d.kpi.totalCost,XR.WON,'FF5A68C0']],
+        ['고장 건수',d.kpi.failCount,'#,##0',XR.NG],['총 정비비용 (전체 장비)',d.kpi.totalCost,XR.WON,'FF5A68C0']],
       cols:[{h:'정비 유형',w:20},{h:'건수',w:14,al:'right',fmt:'#,##0'},{h:'비율',w:14,al:'right',fmt:'0.0"%"'},{h:'분포',w:34}],
       rows:d.perType.map(t=>{
         const pct=d.kpi.maintCount?t.count/d.kpi.maintCount*100:0;
@@ -8860,7 +10887,7 @@ function renderAnnualPlan(){
   const MON=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
   document.getElementById('annualYearLabel').textContent=year+'년';
 
-  const eqs=annualPlanEqs();
+  const eqs=annualPlanEqs(year);
   const el=document.getElementById('annualTable');
   if(!eqs.length){el.innerHTML='<div class="empty"><span class="empty-icon"></span>점검 주기가 설정된 장비 없음</div>';return;}
 
@@ -8931,7 +10958,7 @@ function exportAnnualPlanCSV(){
   const year=_annualYear;
   const today=new Date();
   const MON=['1\uc6d4','2\uc6d4','3\uc6d4','4\uc6d4','5\uc6d4','6\uc6d4','7\uc6d4','8\uc6d4','9\uc6d4','10\uc6d4','11\uc6d4','12\uc6d4'];
-  const eqs=annualPlanEqs();
+  const eqs=annualPlanEqs(year);
   if(!eqs.length){toast('\uc7a5\ube44 \uc5c6\uc74c','w');return;}
   const esc=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
   const header=[esc('\uc7a5\ube44\uba85'),esc('\uc8fc\uae30(\uc77c)'),...MON.map(m=>esc(m)),esc('\uc5f0\uac04\ud569\uacc4(\uc2e4/\ubaa9\ud45c)'),esc('\ub2ec\uc131\ub960(%)')].join(',');
@@ -8976,7 +11003,7 @@ function exportAnnualPlan(){
   const year=_annualYear;
   const today=new Date();
   const MON=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
-  const eqs=annualPlanEqs();
+  const eqs=annualPlanEqs(year);
   if(!eqs.length){toast('장비 없음','w');return;}
 
   let rows='';
@@ -10721,6 +12748,7 @@ function openReqInMaint(reqId) {
   const req = (db.reqs || []).find(r => r.id === reqId);
   if (!req) return;
   gotoTab('maint');
+  openMaintReg();
   setTimeout(() => {
     clearMaintForm();
     _maintFromReqId = reqId;
